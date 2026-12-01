@@ -1,9 +1,9 @@
 // Lab 2 update-then-read load. Labs 5 and 6 reuse this file as it is.
-// -e PORTS=8081 points every request at one instance; -e RATE / DURATION / HOST override the defaults.
+// -e PORTS=18081 points every request at one instance; -e RATE / DURATION / HOST override the defaults.
 import http from 'k6/http';
 import { Counter } from 'k6/metrics';
 const stale = new Counter('stale_reads');
-const ports = (__ENV.PORTS || '8081,8082,8083').split(',');
+const ports = (__ENV.PORTS || '18081,18082,18083').split(',');
 const host = __ENV.HOST || 'host.docker.internal';
 const STATUSES = ['OPEN', 'WITH_MERCHANT', 'RESOLVED'];
 const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
