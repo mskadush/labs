@@ -9,10 +9,7 @@ import kotlinx.serialization.json.Json
 import labs.lab2.Dispute
 
 /**
- * Cache-aside on a Redis hash `dispute:{id}` with fields `v` and `body`.
- *
- * The update writes a marker (the new `v`, no body) and a put lands only if its version is newer, so a slow reader
- * cannot write the old row back. With [markerOnUpdate] false the update deletes the key and the race returns.
+ * Hash `dispute:{id}` with `v` and `body`; the update writes a version marker, and a put lands only if newer.
  *
  * @property client the Lettuce client, shut down on close.
  * @property commands Lettuce async commands.
