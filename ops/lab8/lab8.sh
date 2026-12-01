@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lab 8 helper. Run from the repo root. DC overrides the compose command.
-DC=${DC:-sudo docker compose --profile lab8}
+DC=${DC:-sudo docker --config /home/debian/.docker compose --profile lab8}
 TOXI=${TOXI:-http://localhost:8474}
 PSQL="$DC exec -T pg-primary psql -U app disputes"
 case "$1" in
