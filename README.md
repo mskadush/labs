@@ -50,9 +50,11 @@ Citus part:
 
 ```
 sudo docker compose --profile lab7 up -d
-ops/citus/setup.sh                      # cluster, schema, copies the seeded base data (base needs load/seed.sql first)
+./gradlew :service:installDist
+LAB7_ENABLED=true DB_PASSWORD=app CITUS_DB_PASSWORD=app DB_POOL_SIZE=64 service/build/install/service/bin/service &   # Flyway creates the base tables
+sudo docker compose exec -T postgres psql -U app disputes < load/seed.sql   # after the service has started; about a minute
+ops/citus/setup.sh                      # cluster, schema, copies the seeded base data
 sudo docker compose exec -T citus-coord psql -U app disputes < ops/citus/experiments.sql
-./gradlew :service:installDist && LAB7_ENABLED=true DB_PASSWORD=app CITUS_DB_PASSWORD=app service/build/install/service/bin/service
 sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab7-citus.js
 # grow: start w3, then run ops/citus/grow.sql on the coordinator while lab7-citus.js runs
 sudo docker compose --profile lab7 --profile lab7-grow up -d

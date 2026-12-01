@@ -2,7 +2,7 @@
 # Builds the Citus cluster and copies the Lab 0 seed into it. Needs `up -d --profile lab7` and a seeded base Postgres.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-DC="sudo docker compose --profile lab7"
+DC="${DC:-sudo docker --config /home/debian/.docker compose} --profile lab7"
 coord() { $DC exec -T citus-coord psql -v ON_ERROR_STOP=1 -q -U app disputes "$@"; }
 base() { $DC exec -T postgres psql -v ON_ERROR_STOP=1 -q -U app disputes "$@"; }
 
