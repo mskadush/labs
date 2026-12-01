@@ -37,11 +37,11 @@ class DisputeStore(
     }
 
     private fun openIn(connection: Connection, transactionId: Long): Outcome {
-        val owner = connection.prepareStatement("SELECT consumer_id, merchant_id FROM transactions WHERE id = ?")
-            .use { statement ->
-                statement.setLong(1, transactionId)
-                statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) to rows.getLong(2) else null }
-            } ?: return Outcome.UNKNOWN_TRANSACTION
+        val ownerQuery = connection.prepareStatement("SELECT consumer_id, merchant_id FROM transactions WHERE id = ?")
+        val owner = ownerQuery.use { statement ->
+            statement.setLong(1, transactionId)
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) to rows.getLong(2) else null }
+        } ?: return Outcome.UNKNOWN_TRANSACTION
         val open = connection.prepareStatement(
             "SELECT count(*) FROM disputes WHERE consumer_id = ? AND transaction_id = ? AND status <> 'CLOSED'",
         ).use { statement ->
@@ -69,7 +69,16 @@ class DisputeStore(
     /**
      * What [open] did.
      */
-    enum class Outcome { OPENED, DUPLICATE, UNKNOWN_TRANSACTION }
+    enum class Outcome {
+        /** The dispute was inserted. */
+        OPENED,
+
+        /** One was already open, by the check or by the unique index. */
+        DUPLICATE,
+
+        /** No such transaction. */
+        UNKNOWN_TRANSACTION,
+    }
 
     private companion object {
         const val UNIQUE_VIOLATION = "23505"

@@ -9,6 +9,9 @@ fun interface RaceHook {
      */
     fun at(point: String)
 
+    /**
+     * Holds the production hook.
+     */
     companion object {
         /**
          * The production hook: never pauses.

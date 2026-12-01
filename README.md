@@ -57,4 +57,4 @@ Translations from the book: Testcontainers is used directly (`org.testcontainers
 
 Run: `./gradlew :service:test --tests 'labs.lab3.RaceUnitTest*'`.
 
-Load: with the service running and seeded, `sudo docker compose exec -T postgres psql -U app disputes -c "DROP INDEX one_open_dispute"`, then `sudo docker compose --profile tools run --rm k6 run /scripts/lab3.js`, then the count query from the book. Recreate the index (restart the service re-runs nothing; run the `CREATE UNIQUE INDEX` from `V300`) and run again: lock waits show in the "Locks held by mode" panel.
+Load: with the service running and seeded, `sudo docker --config /home/debian/.docker compose exec -T postgres psql -U app disputes -c "DROP INDEX one_open_dispute"`, then `sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run /scripts/lab3.js`, then the count query from the book. Recreate the index (restart the service re-runs nothing; run the `CREATE UNIQUE INDEX` from `V300`) and run again: lock waits show in the "Locks held by mode" panel.

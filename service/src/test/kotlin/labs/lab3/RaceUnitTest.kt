@@ -6,7 +6,7 @@ import io.ktor.client.request.post
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
@@ -19,6 +19,7 @@ import java.sql.Timestamp
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 private const val OPEN_COUNT =
@@ -35,6 +36,7 @@ private const val VERSION_WITH_STATUS = "SELECT version FROM disputes WHERE id =
 private const val SERIALIZATION_FAILURE = "40001"
 private const val UNIQUE_VIOLATION = "23505"
 private const val SECONDS = 10L
+private val blocking = Executors.newCachedThreadPool().asCoroutineDispatcher()
 
 /**
 
@@ -118,7 +120,7 @@ val RaceUnitTest by testSuite {
                 b.scalar(OPEN_COUNT, txn) shouldBe 0L
                 a.insertOpen(txn)
                 coroutineScope {
-                    val bInsert = async(Dispatchers.IO) {
+                    val bInsert = async(blocking) {
                         runCatching { b.insertOpen(txn) }.exceptionOrNull() as SQLException?
                     }
                     awaitBlocked(observer, b.pid())
@@ -205,7 +207,7 @@ val RaceUnitTest by testSuite {
                 }
                 ids shouldBe listOf(id)
                 coroutineScope {
-                    val bUpdate = async(Dispatchers.IO) { b.exec(confirm, id) }
+                    val bUpdate = async(blocking) { b.exec(confirm, id) }
                     awaitBlocked(observer, b.pid())
                     a.exec("DELETE FROM posts WHERE id = ?", id)
                     a.commit()
@@ -243,8 +245,8 @@ val RaceUnitTest by testSuite {
                 val slow = DisputeStore(database, hook = gate)
                 val fast = DisputeStore(database)
                 coroutineScope {
-                    val first = async(Dispatchers.IO) { slow.open(txn) }
-                    withContext(Dispatchers.IO) { gate.awaitReached("after-check") }
+                    val first = async(blocking) { slow.open(txn) }
+                    withContext(blocking) { gate.awaitReached("after-check") }
                     fast.open(txn) shouldBe Outcome.OPENED
                     gate.release("after-check")
                     first.await() shouldBe Outcome.OPENED
@@ -255,8 +257,8 @@ val RaceUnitTest by testSuite {
                 setup.exec(CREATE_INDEX)
                 val gate2 = GateHook()
                 coroutineScope {
-                    val first = async(Dispatchers.IO) { DisputeStore(database, hook = gate2).open(txn) }
-                    withContext(Dispatchers.IO) { gate2.awaitReached("after-check") }
+                    val first = async(blocking) { DisputeStore(database, hook = gate2).open(txn) }
+                    withContext(blocking) { gate2.awaitReached("after-check") }
                     fast.open(txn) shouldBe Outcome.OPENED
                     gate2.release("after-check")
                     first.await() shouldBe Outcome.DUPLICATE
