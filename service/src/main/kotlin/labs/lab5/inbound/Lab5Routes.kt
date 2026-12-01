@@ -30,7 +30,8 @@ private val STATUSES = setOf("OPEN", "WITH_MERCHANT", "RESOLVED", "CLOSED")
 fun Route.lab5Routes(store: DisputeStore, es: EsClient, sink: EsSink?) {
     post("/disputes/{id}/status") {
         val id = call.parameters["id"]?.toLongOrNull()
-        val status = Json.parseToJsonElement(call.receiveText()).jsonObject["status"]?.jsonPrimitive?.content
+        val payload = Json.parseToJsonElement(call.receiveText()).jsonObject
+        val status = payload["status"]?.jsonPrimitive?.content
         if (id == null || status == null || status !in STATUSES) {
             call.respondText("bad request", status = HttpStatusCode.BadRequest)
             return@post

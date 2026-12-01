@@ -16,9 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The book's fallback for the Confluent Elasticsearch sink: a plain Kafka consumer that bulk-indexes into
- * Elasticsearch, document id from the record key, offsets committed only after Elasticsearch accepted the batch.
- *
- * Pause keeps polling with every partition paused, so the group stays alive and lag grows, like `PUT /pause`.
+ * Elasticsearch, document id from the record key, offsets committed only after the batch was accepted.
+ * Pause keeps polling with every partition paused, so the group stays alive and lag grows.
  *
  * @property consumer the Kafka consumer; only this class's loop touches it.
  * @property es the Elasticsearch client.

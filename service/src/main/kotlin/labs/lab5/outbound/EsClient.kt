@@ -41,11 +41,8 @@ class EsClient(private val http: HttpClient, private val baseUrl: String, val in
         }
         val result = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         if (result["errors"]?.jsonPrimitive?.content != "true") return
-        val failed = result.getValue("items")
-            .jsonArray
-            .map { it.jsonObject.entries.first() }
-            .filterNot { (verb, item) -> verb == "delete" && item.status() == HttpStatusCode.NotFound.value }
-            .filter { (_, item) -> item.status() >= HttpStatusCode.BadRequest.value }
+        val items = result.getValue("items").jsonArray.map { it.jsonObject.entries.first() }
+        val failed = items.filter { (verb, item) -> isFailure(verb, item.status()) }
         if (failed.isNotEmpty()) throw EsRejectedException("bulk item failed: " + failed.first().value)
     }
 
@@ -63,13 +60,14 @@ class EsClient(private val http: HttpClient, private val baseUrl: String, val in
             setBody(request.toString())
         }
         if (response.status == HttpStatusCode.NotFound) return emptyList()
-        val hits = Json.parseToJsonElement(response.bodyAsText())
-            .jsonObject
-            .getValue("hits")
-            .jsonObject
-        return hits.getValue("hits")
-            .jsonArray
-            .map { it.jsonObject.getValue("_id").jsonPrimitive.content.toLong() }
+        val root = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        val hits = root.getValue("hits").jsonObject.getValue("hits").jsonArray
+        return hits.map { it.jsonObject.getValue("_id").jsonPrimitive.content.toLong() }
+    }
+
+    private fun isFailure(verb: String, status: Int): Boolean {
+        val missingDelete = verb == "delete" && status == HttpStatusCode.NotFound.value
+        return status >= HttpStatusCode.BadRequest.value && !missingDelete
     }
 
     private fun JsonElement.status(): Int = jsonObject.getValue("status").jsonPrimitive.int

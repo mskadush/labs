@@ -8,14 +8,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * One Kafka record to apply to the index.
- *
- * @property key the record key, `{"id":42}` or a bare `42`; it becomes the document id.
- * @property value the flattened row as JSON, or null for a tombstone, which deletes the document.
- */
-data class Change(val key: String, val value: String?)
-
-/**
  * Turns a record key into the Elasticsearch document id (what the Connect `ExtractField$Key` transform does).
  */
 fun documentId(key: String): String {

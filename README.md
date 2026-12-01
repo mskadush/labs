@@ -57,13 +57,14 @@ Profile `lab5`: kafka (9092), kafka-exporter, connect (REST on 18083), elasticse
 
 ```
 ops/connect/fetch-plugins.sh
-sudo docker compose --profile lab5 up -d --build
+sudo docker --config /home/debian/.docker compose --profile lab5 up -d --build
 curl -s localhost:18083/connector-plugins | grep -o PostgresConnector
-sudo docker compose exec -T postgres psql -U app disputes < load/seed.sql        # if not seeded yet
+sudo docker --config /home/debian/.docker compose exec -T postgres psql -U app disputes < load/seed.sql        # if not seeded yet
 curl -s -X PUT -H 'Content-Type: application/json' localhost:18083/connectors/pg-disputes/config -d @ops/connect/pg-disputes.json
-DB_PASSWORD=app LAB5_ENABLED=true ./gradlew :service:run
+./gradlew :service:installDist
+DB_PASSWORD=app LAB5_ENABLED=true service/build/install/service/bin/service
 curl -s 'localhost:8080/disputes/search-es?q=note'
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab5.js
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab5.js
 ```
 
 ### Experiments mapped to the stand-in sink
@@ -74,7 +75,7 @@ sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-r
 | Steady state | Run `lab5.js`; read the freshness p95 panel. |
 | `PUT /connectors/es-disputes/pause` and `/resume` | `curl -X PUT localhost:8080/lab5/sink/pause` and `.../resume` (`GET /lab5/sink` shows the state). Lag and freshness climb while the app stays healthy. Add the Grafana alert on the lag panel (above 1000 for 1m) in the UI. |
 | Replay is safe | Restart the service, compare `curl localhost:9200/lab.public.disputes/_count` with `SELECT count(*) FROM disputes;`. |
-| `docker compose stop connect` | Same: run the update load, then the `pg_replication_slots` query from the book; the slot grows until Connect returns. |
+| `docker --config /home/debian/.docker compose stop connect` | Same: run the update load, then the `pg_replication_slots` query from the book; the slot grows until Connect returns. |
 
 Done when you can stall the sink, see lag in Grafana before the app shows anything, and explain why `/disputes/search-es` never shows a wrong status (ES gives ids, Postgres gives the live row).
 
