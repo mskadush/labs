@@ -38,3 +38,42 @@ services:
     volumes: ["./load:/scripts:ro"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     environment: { K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" }
+  # ---- Lab 8: sync vs async replication (profile lab8) ----
+  pg-primary:
+    image: postgres:17
+    pull_policy: never
+    profiles: [lab8]
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: disputes }
+    volumes: ["./ops/pg-primary/init.sh:/docker-entrypoint-initdb.d/init.sh:ro"]
+    ports: ["15434:5432"]   # host port remapped: 5434 is taken on this box
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d disputes"]
+      interval: 2s
+      retries: 30
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    pull_policy: never
+    profiles: [lab8]
+    ports: ["8474:8474"]
+  pg-standby:
+    image: postgres:17
+    pull_policy: never
+    profiles: [lab8]
+    user: postgres
+    environment: { PGPASSWORD: repl }
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        D=/var/lib/postgresql/data
+        [ -f $$D/PG_VERSION ] || until pg_basebackup -h toxiproxy -p 15432 -U repl -D $$D -R -X stream -C -S standby1; do sleep 2; done
+        chmod 700 $$D
+        exec postgres -c "primary_conninfo=host=toxiproxy port=15432 user=repl password=repl application_name=standby1"
+  pg-primary-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0
+    pull_policy: never
+    profiles: [lab8]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://app:app@pg-primary:5432/disputes?sslmode=disable"
+      PG_EXPORTER_EXTEND_QUERY_PATH: /queries.yaml
+    volumes: ["./ops/pg-primary/queries.yaml:/queries.yaml:ro"]
+    depends_on: { pg-primary: { condition: service_healthy } }

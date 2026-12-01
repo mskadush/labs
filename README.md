@@ -39,3 +39,38 @@ sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-r
 ```
 
 Lint: `./gradlew :service:detekt :service:detektMain`. Test: `./gradlew :service:test`. Done when Prometheus Targets (`/targets`) show `app` and `postgres` UP and the Grafana panels move during the k6 run.
+
+## Lab 8: sync vs async replication cost with injected latency
+
+Mostly pgbench and psql; no Kotlin code is involved (the Ktor service is not used in this lab). Grafana is optional.
+
+Host differences from the book:
+
+| Book | Here |
+|---|---|
+| `pg-primary` on host port 5434 | 15434 (5434 is taken on this box) |
+| `docker compose ...` | `sudo docker compose --profile lab8 ...`, `pull_policy: never` on every image |
+| none | extra `pg-primary-exporter` (postgres-exporter v0.16.0 with `ops/pg-primary/queries.yaml`) and Prometheus job `pg_primary`, so `ops/grafana/dashboards/lab8.json` can plot tps and replication lag |
+
+`ops/lab8/lab8.sh` wraps the book's commands (override the compose command with `DC=...`). Run from the repo root:
+
+```
+ops/lab8/lab8.sh up                  # primary + toxiproxy + proxy + standby; prints pg_stat_replication
+ops/lab8/lab8.sh init                # pgbench -i -s 10
+ops/lab8/lab8.sh bench               # 1. async, no latency: record average latency and tps
+ops/lab8/lab8.sh latency on          # 12 ms each way = 25 ms round trip (use 'latency on 25' for more)
+ops/lab8/lab8.sh bench               # 2. async + latency; then 'lag' shows write/flush/replay lag
+ops/lab8/lab8.sh sync on             # 3. sync + latency
+ops/lab8/lab8.sh bench
+ops/lab8/lab8.sh bench "-c synchronous_commit=local"   # 4. per-transaction choice
+# 5. start 'bench' in one shell; in another: sudo docker compose --profile lab8 stop pg-standby
+#    commits hang; 'sudo docker compose --profile lab8 start pg-standby' releases them
+# 6. loss window (async+latency first, then repeat after 'sync on'):
+ops/lab8/lab8.sh loss                # in one shell
+sudo docker compose --profile lab8 kill pg-primary     # in another, mid-run
+ops/lab8/lab8.sh promote             # last acked vs max(n) on the standby = the RPO
+ops/lab8/lab8.sh down                # down -v; rebuild between runs
+```
+
+The loss loop inserts through `docker compose exec` (unix socket) instead of host psql, so no host client is needed. Grafana (13000) dashboard "Scaling labs: Lab 8 replication" needs `sudo docker compose --profile lab8 up -d prometheus grafana`.
+Done when: you have a latency/tps table for steps 1 to 4, saw step 5 hang, and measured the step 6 gap in both modes.

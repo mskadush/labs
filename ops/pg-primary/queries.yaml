@@ -1,0 +1,15 @@
+pg_lab8_replication:
+  query: |
+    SELECT application_name, sync_state,
+           COALESCE(EXTRACT(EPOCH FROM write_lag), 0) AS write_lag_seconds,
+           COALESCE(EXTRACT(EPOCH FROM flush_lag), 0) AS flush_lag_seconds,
+           COALESCE(EXTRACT(EPOCH FROM replay_lag), 0) AS replay_lag_seconds,
+           pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS replay_lag_bytes
+    FROM pg_stat_replication
+  metrics:
+    - application_name: { usage: LABEL, description: standby name }
+    - sync_state: { usage: LABEL, description: async or sync }
+    - write_lag_seconds: { usage: GAUGE, description: time until the standby wrote the WAL }
+    - flush_lag_seconds: { usage: GAUGE, description: time until the standby flushed the WAL }
+    - replay_lag_seconds: { usage: GAUGE, description: time until the standby replayed the WAL }
+    - replay_lag_bytes: { usage: GAUGE, description: WAL bytes the standby has not replayed }

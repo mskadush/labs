@@ -5,3 +5,5 @@ scrape_configs:
     static_configs: [{ targets: ["host.docker.internal:8080"] }]
   - job_name: postgres
     static_configs: [{ targets: ["postgres-exporter:9187"] }]
+  - job_name: pg_primary
+    static_configs: [{ targets: ["pg-primary-exporter:9187"] }]
