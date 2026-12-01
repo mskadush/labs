@@ -38,3 +38,14 @@ services:
     volumes: ["./load:/scripts:ro"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     environment: { K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" }
+  # Lab 7: Citus. Coordinator host port 15433 (5433 is taken on this box). wal_level=logical lets shards move online.
+  citus-coord:
+    image: citusdata/citus:12.1
+    pull_policy: never
+    profiles: [lab7]
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment: &citus { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: disputes, POSTGRES_HOST_AUTH_METHOD: trust }
+    ports: ["15433:5432"]
+  citus-w1: { image: "citusdata/citus:12.1", pull_policy: never, profiles: [lab7], command: ["postgres", "-c", "wal_level=logical"], environment: *citus }
+  citus-w2: { image: "citusdata/citus:12.1", pull_policy: never, profiles: [lab7], command: ["postgres", "-c", "wal_level=logical"], environment: *citus }
+  citus-w3: { image: "citusdata/citus:12.1", pull_policy: never, profiles: [lab7-grow], command: ["postgres", "-c", "wal_level=logical"], environment: *citus }

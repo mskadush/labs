@@ -39,3 +39,34 @@ sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-r
 ```
 
 Lint: `./gradlew :service:detekt :service:detektMain`. Test: `./gradlew :service:test`. Done when Prometheus Targets (`/targets`) show `app` and `postgres` UP and the Grafana panels move during the k6 run.
+
+## Lab 7: sharding with Citus and the hot merchant row
+
+Citus 12.1 (coordinator + 2 workers, a third behind profile `lab7-grow`), all `pull_policy: never`. Host port differs from the book: coordinator is `localhost:15433` (5433 is taken). The service gains package `labs.lab7`, off unless `LAB7_ENABLED=true`. Dashboard: "Lab 7: sharding and the hot row".
+
+Translations: the book's Spring profile `citus` becomes `LAB7_ENABLED` plus a second Hikari pool (`pool="citus"`, lazy start, no Flyway) named in `lab7.citus` of `application.conf`; the password alias is `CITUS_DB_PASSWORD`. Counter mode is a request parameter, not a restart. Wait-event sampling (`lab7_sessions_by_wait`) is a service gauge so Grafana can show the `pg_stat_activity` query. The book's "count from the Lab 5/6 topic" fix is a stand-in `StatsRollup` job that adds new disputes every 5 s; Labs 5 and 6 are not in this branch. `V700__lab7_merchant_stats.sql` also creates `merchants` (0..5000) if absent: a likely merge point with Lab 1.
+
+Citus part:
+
+```
+sudo docker compose --profile lab7 up -d
+ops/citus/setup.sh                      # cluster, schema, copies the seeded base data (base needs load/seed.sql first)
+sudo docker compose exec -T citus-coord psql -U app disputes < ops/citus/experiments.sql
+LAB7_ENABLED=true DB_PASSWORD=app CITUS_DB_PASSWORD=app ./gradlew :service:run
+sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab7-citus.js
+# grow: start w3, then run ops/citus/grow.sql on the coordinator while lab7-citus.js runs
+sudo docker compose --profile lab7 --profile lab7-grow up -d
+```
+
+Routes `/lab7/consumers/{id}/disputes` (one shard) and `/lab7/merchants/{id}/disputes` (all 32) share the p95 panel.
+
+Hot row part (single Postgres; Flyway makes `merchant_stats` and `merchant_stats_slots` on start; use `DB_POOL_SIZE=64`):
+
+```
+curl -XPOST localhost:8080/lab7/stats/reset
+sudo docker compose --profile tools run --rm k6 run -e MODE=none   -o experimental-prometheus-rw /scripts/lab7-hot.js   # baseline
+sudo docker compose --profile tools run --rm k6 run -e MODE=single -o experimental-prometheus-rw /scripts/lab7-hot.js   # break
+sudo docker compose --profile tools run --rm k6 run -e MODE=slots  -o experimental-prometheus-rw /scripts/lab7-hot.js   # fix 1
+curl -XPOST localhost:8080/lab7/rollup/start; ... -e MODE=async ...                                                     # fix 2
+curl localhost:8080/lab7/merchants/1/stats?mode=slots
+```
