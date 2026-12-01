@@ -61,10 +61,10 @@ Profile `lab5`: kafka (9092), kafka-exporter, connect (REST on 18083), elasticse
 ops/connect/fetch-plugins.sh
 sudo docker --config /home/debian/.docker compose --profile lab5 up -d --build
 curl -s localhost:18083/connector-plugins | grep -o PostgresConnector
-sudo docker --config /home/debian/.docker compose exec -T postgres psql -U app disputes < load/seed.sql        # if not seeded yet
-curl -s -X PUT -H 'Content-Type: application/json' localhost:18083/connectors/pg-disputes/config -d @ops/connect/pg-disputes.json
 ./gradlew :service:installDist
-DB_PASSWORD=app LAB5_ENABLED=true service/build/install/service/bin/service
+DB_PASSWORD=app LAB5_ENABLED=true service/build/install/service/bin/service &   # Flyway creates the tables on start
+sudo docker --config /home/debian/.docker compose exec -T postgres psql -U app disputes < load/seed.sql   # once the service is up
+curl -s -X PUT -H 'Content-Type: application/json' localhost:18083/connectors/pg-disputes/config -d @ops/connect/pg-disputes.json
 curl -s 'localhost:8080/disputes/search-es?q=note'
 sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab5.js
 ```
