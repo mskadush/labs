@@ -4,6 +4,8 @@ import labs.outbound.persistence.Database
 import java.sql.Connection
 import java.sql.ResultSet
 
+private const val LIMIT_PARAM = 3
+
 private const val ILIKE_SQL = "SELECT id, 0.0 AS rank, notes FROM disputes WHERE notes ILIKE ? LIMIT ?"
 
 private const val FTS_SQL = """
@@ -65,7 +67,7 @@ class PostgresSearchStore(private val database: Database) : SearchStore {
         connection.prepareStatement(MERCHANT_SQL).use { statement ->
             statement.setString(1, q)
             statement.setString(2, q)
-            statement.setInt(3, limit)
+            statement.setInt(LIMIT_PARAM, limit)
             statement.executeQuery().use { rows ->
                 rows.collect { MerchantHit(it.getLong("id"), it.getString("name"), it.getDouble("sim")) }
             }
