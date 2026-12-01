@@ -61,8 +61,10 @@ class EsClient(private val http: HttpClient, private val baseUrl: String, val in
         }
         if (response.status == HttpStatusCode.NotFound) return emptyList()
         val root = Json.parseToJsonElement(response.bodyAsText()).jsonObject
-        val hits = root.getValue("hits").jsonObject.getValue("hits").jsonArray
-        return hits.map { it.jsonObject.getValue("_id").jsonPrimitive.content.toLong() }
+        val outer = root.getValue("hits").jsonObject
+        val hits = outer.getValue("hits").jsonArray
+        val ids = hits.map { it.jsonObject.getValue("_id") }
+        return ids.map { it.jsonPrimitive.content.toLong() }
     }
 
     private fun isFailure(verb: String, status: Int): Boolean {
