@@ -50,8 +50,10 @@ fun Route.lab1Routes(store: DisputeStore) {
 private suspend fun RoutingContext.respondWrite(result: WriteResult, ok: HttpStatusCode) {
     when (result) {
         WriteResult.DONE -> call.respond(ok, "done")
+
         WriteResult.DUPLICATE_OPEN ->
             call.respond(HttpStatusCode.Conflict, "one_open_dispute: unique_violation 23505")
+
         WriteResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, "no such dispute")
     }
 }

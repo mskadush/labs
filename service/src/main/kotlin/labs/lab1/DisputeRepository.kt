@@ -19,13 +19,19 @@ data class DisputeRow(val id: Long, val consumerId: Long, val status: String, va
  * Outcome of a write that the `one_open_dispute` unique index can refuse.
  */
 enum class WriteResult {
-    /** The write went through. */
+    /**
+     * The write went through.
+     */
     DONE,
 
-    /** The unique index refused a second open dispute. */
+    /**
+     * The unique index refused a second open dispute.
+     */
     DUPLICATE_OPEN,
 
-    /** No row had that id. */
+    /**
+     * No row had that id.
+     */
     NOT_FOUND,
 }
 
@@ -41,31 +47,30 @@ class DisputeRepository(private val database: Database) : DisputeStore {
         status: String,
         from: Instant,
         to: Instant,
-    ): List<DisputeRow> =
-        database.query { connection ->
-            connection.prepareStatement(FIND_SQL).use { statement ->
-                val next = generateSequence(1) { it + 1 }.iterator()
-                statement.setLong(next.next(), merchantId)
-                statement.setString(next.next(), status)
-                statement.setTimestamp(next.next(), Timestamp.from(from))
-                statement.setTimestamp(next.next(), Timestamp.from(to))
-                statement.executeQuery().use { rows ->
-                    buildList {
-                        while (rows.next()) {
-                            val column = generateSequence(1) { it + 1 }.iterator()
-                            add(
-                                DisputeRow(
-                                    id = rows.getLong(column.next()),
-                                    consumerId = rows.getLong(column.next()),
-                                    status = rows.getString(column.next()),
-                                    createdAt = rows.getTimestamp(column.next()).toInstant(),
-                                ),
-                            )
-                        }
+    ): List<DisputeRow> = database.query { connection ->
+        connection.prepareStatement(FIND_SQL).use { statement ->
+            val next = generateSequence(1) { it + 1 }.iterator()
+            statement.setLong(next.next(), merchantId)
+            statement.setString(next.next(), status)
+            statement.setTimestamp(next.next(), Timestamp.from(from))
+            statement.setTimestamp(next.next(), Timestamp.from(to))
+            statement.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) {
+                        val column = generateSequence(1) { it + 1 }.iterator()
+                        add(
+                            DisputeRow(
+                                id = rows.getLong(column.next()),
+                                consumerId = rows.getLong(column.next()),
+                                status = rows.getString(column.next()),
+                                createdAt = rows.getTimestamp(column.next()).toInstant(),
+                            ),
+                        )
                     }
                 }
             }
         }
+    }
 
     override suspend fun open(transactionId: Long, consumerId: Long, merchantId: Long): WriteResult = guarded {
         database.query { connection ->
@@ -91,13 +96,12 @@ class DisputeRepository(private val database: Database) : DisputeStore {
         if (changed == 0) WriteResult.NOT_FOUND else WriteResult.DONE
     }
 
-    private suspend fun guarded(block: suspend () -> WriteResult): WriteResult =
-        try {
-            block()
-        } catch (e: SQLException) {
-            // SQLSTATE 23505 is unique_violation: the book's DuplicateKeyException.
-            if (e.sqlState == UNIQUE_VIOLATION) WriteResult.DUPLICATE_OPEN else throw e
-        }
+    private suspend fun guarded(block: suspend () -> WriteResult): WriteResult = try {
+        block()
+    } catch (e: SQLException) {
+        // SQLSTATE 23505 is unique_violation: the book's DuplicateKeyException.
+        if (e.sqlState == UNIQUE_VIOLATION) WriteResult.DUPLICATE_OPEN else throw e
+    }
 
     /**
      * SQL text and the unique_violation SQLSTATE.
