@@ -1,0 +1,12 @@
+{
+  "connector.class": "io.confluent.connect.elasticsearch.ElasticsearchSinkConnector",
+  "topics": "lab.public.disputes",
+  "connection.url": "http://elasticsearch:9200",
+  "key.ignore": "false",
+  "schema.ignore": "true",
+  "behavior.on.null.values": "delete",
+  "transforms": "key",
+  "transforms.key.type": "org.apache.kafka.connect.transforms.ExtractField$Key",
+  "transforms.key.field": "id",
+  "tasks.max": "1"
+}

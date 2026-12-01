@@ -25,6 +25,12 @@ dependencies {
 	implementation("io.ktor:ktor-server-metrics-micrometer:$ktorVersion")
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
+	// Lab 5: Elasticsearch over REST (Ktor client) and the plain Kafka consumer that stands in for the ES sink.
+	implementation("io.ktor:ktor-client-core:$ktorVersion")
+	implementation("io.ktor:ktor-client-cio:$ktorVersion")
+	implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:${libs.versions.serialization.get()}")
+	implementation("org.apache.kafka:kafka-clients:${libs.versions.kafka.get()}")
+
 	implementation("com.zaxxer:HikariCP:${libs.versions.hikari.get()}")
 	implementation("org.flywaydb:flyway-core:${libs.versions.flyway.get()}")
 	implementation("org.flywaydb:flyway-database-postgresql:${libs.versions.flyway.get()}")
@@ -35,6 +41,7 @@ dependencies {
 	testImplementation("de.infix.testBalloon:testBalloon-framework-core:${libs.versions.testballoon.get()}")
 	testImplementation("io.kotest:kotest-assertions-core-jvm:${libs.versions.kotest.get()}")
 	testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
+	testImplementation("io.ktor:ktor-client-mock:$ktorVersion")
 
 	// config/detekt/detekt.yml carries a `custom` ruleset and a `ktlint` block; without both plugins on the
 	// classpath detekt refuses the whole config rather than skipping those sections.
