@@ -104,4 +104,4 @@ fun TestSuite.postgres() = testFixture {
         val container = PostgreSQLContainer("postgres:17").also { it.start() }
         PgTarget(container.jdbcUrl, container.username, container.password) to container
     }
-}.closeWith { pair, _ -> pair.second?.stop() }
+}.closeWith { second?.stop() }
