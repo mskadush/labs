@@ -7,6 +7,8 @@ import io.ktor.server.routing.routing
 import labs.config.DbConfig
 import labs.inbound.http.metricsRoute
 import labs.inbound.http.pingRoutes
+import labs.lab1.DisputeRepository
+import labs.lab1.lab1Routes
 import labs.outbound.persistence.Database
 
 /**
@@ -24,5 +26,6 @@ fun Application.module() {
     routing {
         pingRoutes(database)
         metricsRoute(registry)
+        lab1Routes(DisputeRepository(database))
     }
 }
