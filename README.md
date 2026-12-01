@@ -15,6 +15,8 @@ Host ports differ from the book because this box has 3000 and 9090 taken:
 | Service | http://localhost:8080 (`/ping`, `/actuator/prometheus`) |
 | Postgres | localhost:5432 (app/app, db disputes) |
 
+On this box root has no compose plugin, so `sudo docker compose` only prints help; every compose command here uses `sudo docker --config /home/debian/.docker compose`.
+
 All compose images use `pull_policy: never` (the pinned tags are already local). Gradle runs on JDK 21 (set in `gradle.properties`).
 
 Stack: Ktor on Netty, not the book's Spring Boot, following finist-agent (`/workspace/skadush/git/finist-agent/develop`, see `CONVENTIONS.md`). Translations from the book:
@@ -32,10 +34,10 @@ Deviations from finist-agent: it pushes metrics over OTLP, here Prometheus scrap
 Run:
 
 ```
-sudo docker compose up -d
+sudo docker --config /home/debian/.docker compose up -d
 DB_PASSWORD=app ./gradlew :service:run     # Flyway creates the schema on start
-sudo docker compose exec -T postgres psql -U app disputes < load/seed.sql   # about a minute
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/ping.js
+sudo docker --config /home/debian/.docker compose exec -T postgres psql -U app disputes < load/seed.sql   # about a minute
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/ping.js
 ```
 
 Lint: `./gradlew :service:detekt :service:detektMain`. Test: `./gradlew :service:test`. Done when Prometheus Targets (`/targets`) show `app` and `postgres` UP and the Grafana panels move during the k6 run.
