@@ -15,9 +15,13 @@ data class CacheConfig(val mode: String, val ttlSeconds: Long, val redisUrl: Str
          * Reads the `cache` section; a missing key fails startup.
          */
         fun from(config: ApplicationConfig): CacheConfig = CacheConfig(
-            mode = config.property("cache.mode").getString(),
-            ttlSeconds = config.property("cache.ttlSeconds").getString().toLong(),
-            redisUrl = config.property("cache.redisUrl").getString(),
+            mode = config.property("cache.mode")
+                .getString(),
+            ttlSeconds = config.property("cache.ttlSeconds")
+                .getString()
+                .toLong(),
+            redisUrl = config.property("cache.redisUrl")
+                .getString(),
         )
     }
 }

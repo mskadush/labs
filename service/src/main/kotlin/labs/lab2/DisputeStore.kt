@@ -30,10 +30,12 @@ interface DisputeStore {
 class JdbcDisputeStore(private val database: Database) : DisputeStore {
 
     override suspend fun find(id: Long): Dispute? = database.query { connection ->
-        connection.prepareStatement("SELECT $COLUMNS FROM disputes WHERE id = ?").use { statement ->
-            statement.setLong(1, id)
-            statement.executeQuery().use { rows -> if (rows.next()) rows.toDispute() else null }
-        }
+        connection.prepareStatement("SELECT $COLUMNS FROM disputes WHERE id = ?")
+            .use { statement ->
+                statement.setLong(1, id)
+                statement.executeQuery()
+                    .use { rows -> if (rows.next()) rows.toDispute() else null }
+            }
     }
 
     override suspend fun changeStatus(id: Long, status: String): Dispute? = database.query { connection ->
@@ -54,7 +56,8 @@ class JdbcDisputeStore(private val database: Database) : DisputeStore {
     ).use { statement ->
         statement.setString(1, status)
         statement.setLong(2, id)
-        statement.executeQuery().use { rows -> if (rows.next()) rows.toDispute() else null }
+        statement.executeQuery()
+            .use { rows -> if (rows.next()) rows.toDispute() else null }
     }
 
     private fun Connection.insertEvent(id: Long, status: String) = prepareStatement(

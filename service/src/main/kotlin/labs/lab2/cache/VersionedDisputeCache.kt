@@ -15,6 +15,7 @@ import labs.lab2.Dispute
  * version is newer, so a slow reader cannot write the old row back. With [markerOnUpdate] false the update deletes
  * the key, which is the variant that brings the race back.
  *
+ * @property client the Lettuce client, shut down on close.
  * @property commands Lettuce async commands.
  * @property ttlSeconds hash expiry, markers included.
  * @property markerOnUpdate true for the fix, false for delete-on-update.
@@ -27,7 +28,9 @@ class VersionedDisputeCache(
 ) : DisputeCache {
 
     override suspend fun get(id: Long): Dispute? =
-        commands.hget(key(id), "body").await()?.let { Json.decodeFromString<Dispute>(it) }
+        commands.hget(key(id), "body")
+            .await()
+            ?.let { Json.decodeFromString<Dispute>(it) }
 
     override suspend fun put(dispute: Dispute) {
         commands.eval<Long>(
@@ -50,7 +53,8 @@ class VersionedDisputeCache(
                 ttlSeconds.toString(),
             ).await()
         } else {
-            commands.del(key(updated.id)).await()
+            commands.del(key(updated.id))
+                .await()
         }
     }
 

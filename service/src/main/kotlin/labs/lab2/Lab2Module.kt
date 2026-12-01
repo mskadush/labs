@@ -44,5 +44,7 @@ private fun redisCache(
     build: (RedisClient, RedisAsyncCommands<String, String>) -> DisputeCache,
 ): DisputeCache {
     val client = RedisClient.create(config.redisUrl)
-    return build(client, client.connect().async())
+    val commands = client.connect()
+        .async()
+    return build(client, commands)
 }

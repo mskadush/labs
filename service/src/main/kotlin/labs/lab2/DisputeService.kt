@@ -40,5 +40,6 @@ class DisputeService(
      * Updates in the database transaction, then evicts once it has committed.
      */
     suspend fun changeStatus(id: Long, status: String): Dispute? =
-        store.changeStatus(id, status)?.also { cache.evict(it) }
+        store.changeStatus(id, status)
+            ?.also { cache.evict(it) }
 }

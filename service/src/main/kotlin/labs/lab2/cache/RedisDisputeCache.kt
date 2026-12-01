@@ -13,6 +13,7 @@ import labs.lab2.Dispute
  *
  * It closes the cross-instance staleness, not the write-back race: a slow read can still put the old row back.
  *
+ * @property client the Lettuce client, shut down on close.
  * @property commands Lettuce async commands.
  * @property ttlSeconds key expiry.
  */
@@ -23,14 +24,18 @@ class RedisDisputeCache(
 ) : DisputeCache {
 
     override suspend fun get(id: Long): Dispute? =
-        commands.get(key(id)).await()?.let { Json.decodeFromString<Dispute>(it) }
+        commands.get(key(id))
+            .await()
+            ?.let { Json.decodeFromString<Dispute>(it) }
 
     override suspend fun put(dispute: Dispute) {
-        commands.set(key(dispute.id), Json.encodeToString(dispute), SetArgs.Builder.ex(ttlSeconds)).await()
+        commands.set(key(dispute.id), Json.encodeToString(dispute), SetArgs.Builder.ex(ttlSeconds))
+            .await()
     }
 
     override suspend fun evict(updated: Dispute) {
-        commands.del(key(updated.id)).await()
+        commands.del(key(updated.id))
+            .await()
     }
 
     override fun close() = client.shutdown()
