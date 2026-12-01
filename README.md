@@ -39,3 +39,46 @@ sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-r
 ```
 
 Lint: `./gradlew :service:detekt :service:detektMain`. Test: `./gradlew :service:test`. Done when Prometheus Targets (`/targets`) show `app` and `postgres` UP and the Grafana panels move during the k6 run.
+
+## Lab 4: full-text and fuzzy search in Postgres
+
+No new compose services: Lab 0's Postgres, Prometheus, Grafana and k6 are enough. Dashboard "Lab 4: search"
+(`ops/grafana/dashboards/lab4.json`) at http://localhost:13000: p95 for `/disputes/search`, the status update and
+`/merchants/search`, and total vs HOT updates on `disputes` (from postgres-exporter's `pg_stat_user_tables_*`).
+
+Translations: `JdbcTemplate` becomes plain JDBC on the Hikari pool (`labs.lab4.PostgresSearchStore`); the routes are
+`labs.lab4.SearchRoutes`, wired by one line in `Application.kt`. JSON is encoded with kotlinx.serialization (no
+ContentNegotiation, to keep the shared app setup untouched). New dependency: `kotlinx-serialization-json` and the
+serialization compiler plugin, a likely merge point with other labs.
+
+Deviations from the book:
+- Lab 2's status-update route is not in the base, so Lab 4 carries a minimal one, `POST /lab4/disputes/{id}/status?to=X`
+  (same UPDATE: status, updated_at, version). Likely merge point with Lab 2.
+- Migration `V400__lab4_merchants.sql` creates `pg_trgm` and the `merchants` table only. The `search` column and the
+  GIN indexes are created by hand (the experiment), and the index size is read with psql, not charted.
+- `/disputes/search?mode=ilike` is the naive experiment; the default `fts` needs the `search` column.
+- `/merchants/search?threshold=0.2` sets `pg_trgm.similarity_threshold` for that request only.
+
+Run, after the Lab 0 steps (compose up, service, `load/seed.sql`). `P` is `sudo docker compose exec -T postgres psql -U app disputes`:
+
+```
+$P < load/lab4/01-seed-text.sql          # random words in notes, 5000 merchants
+# 1. naive: Seq Scan, p95 in the hundreds of ms
+sudo docker compose --profile tools run --rm -e MODE=ilike k6 run -o experimental-prometheus-rw /scripts/lab4-search.js
+# 2. write cost, BEFORE the index
+$P < load/lab4/hot.sql
+sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-update.js
+$P < load/lab4/hot.sql
+# 3. full text with GIN (column `search`, index d_search), then repeat the search and update runs
+$P < load/lab4/02-fts.sql
+sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-search.js
+sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-update.js
+$P < load/lab4/hot.sql                    # HOT share drops, update p95 rises
+# 4. typos
+$P < load/lab4/03-trgm.sql
+curl 'localhost:8080/merchants/search?q=skyln%20air'; curl 'localhost:8080/merchants/search?q=ocaen%20fods&threshold=0.2'
+# stemming: SELECT to_tsvector('english', 'cancelled flights were delayed');
+$P < load/lab4/04-drop-fts.sql            # back to "before"
+```
+
+Index size: `SELECT pg_size_pretty(pg_relation_size('d_search'));`. `load/lab4/smoke.sh` runs the whole path on 20k rows.

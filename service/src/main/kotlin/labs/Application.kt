@@ -7,6 +7,8 @@ import io.ktor.server.routing.routing
 import labs.config.DbConfig
 import labs.inbound.http.metricsRoute
 import labs.inbound.http.pingRoutes
+import labs.lab4.PostgresSearchStore
+import labs.lab4.searchRoutes
 import labs.outbound.persistence.Database
 
 /**
@@ -23,6 +25,7 @@ fun Application.module() {
     monitor.subscribe(ApplicationStopped) { database.close() }
     routing {
         pingRoutes(database)
+        searchRoutes(PostgresSearchStore(database))
         metricsRoute(registry)
     }
 }
