@@ -26,9 +26,13 @@ data class MerchantHit(val id: Long, val name: String, val similarity: Double)
  * How `/disputes/search` matches: the naive scan or the tsvector index.
  */
 enum class SearchMode {
-    /** The naive `ILIKE '%q%'` scan. */
+    /**
+     * The naive `ILIKE '%q%'` scan.
+     */
     ILIKE,
 
-    /** The `search` tsvector column and its GIN index. */
+    /**
+     * The `search` tsvector column and its GIN index.
+     */
     FTS,
 }
