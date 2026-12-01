@@ -75,10 +75,9 @@ private fun report(received: AtomicLongArray, reconnects: AtomicLong) {
  * Reads one stream until it ends or fails; returns the last event id seen, or [resumeFrom] if none.
  */
 private fun readStream(client: HttpClient, uri: URI, resumeFrom: String?, onEvent: () -> Unit): String? {
-    val request = HttpRequest.newBuilder(uri)
-        .header("Accept", "text/event-stream")
-        .apply { if (resumeFrom != null) header("Last-Event-ID", resumeFrom) }
-        .build()
+    val builder = HttpRequest.newBuilder(uri).header("Accept", "text/event-stream")
+    if (resumeFrom != null) builder.header("Last-Event-ID", resumeFrom)
+    val request = builder.build()
     var lastId = resumeFrom
     var hasData = false
     try {
@@ -87,7 +86,9 @@ private fun readStream(client: HttpClient, uri: URI, resumeFrom: String?, onEven
             lines.forEach { line ->
                 when {
                     line.startsWith("id:") -> lastId = line.removePrefix("id:").trim()
+
                     line.startsWith("data:") -> hasData = true
+
                     line.isEmpty() && hasData -> {
                         onEvent()
                         hasData = false

@@ -5,17 +5,57 @@ import io.ktor.server.config.ApplicationConfig
 /**
  * What this process does in Lab 9: nothing, serve SSE streams, or publish status changes.
  */
-enum class Lab9Role { OFF, GATEWAY, CORE }
+enum class Lab9Role {
+    /**
+     * Does nothing.
+     */
+    OFF,
+
+    /**
+     * Serves SSE streams.
+     */
+    GATEWAY,
+
+    /**
+     * Publishes status changes.
+     */
+    CORE,
+}
 
 /**
  * Where a gateway listens, and where the core publishes.
  */
-enum class Channels { GATEWAY, USER }
+enum class Channels {
+    /**
+     * One channel per gateway.
+     */
+    GATEWAY,
+
+    /**
+     * One channel per connected consumer.
+     */
+    USER,
+}
 
 /**
  * How the core picks the channels for one event.
  */
-enum class Routing { BLIND, REGISTRY, USER }
+enum class Routing {
+    /**
+     * Always the one configured gateway.
+     */
+    BLIND,
+
+    /**
+     * The gateways listed in `conn:{id}`.
+     */
+    REGISTRY,
+
+    /**
+     * The consumer's own channel.
+     */
+    USER,
+}
 
 /**
  * The `lab9` section of `application.conf`.
@@ -37,6 +77,9 @@ data class Lab9Config(
     val blindGateway: String,
     val replay: Boolean,
 ) {
+    /**
+     * Factory helpers.
+     */
     companion object {
         /**
          * Reads the `lab9` section; a missing key or an unknown enum value fails startup.

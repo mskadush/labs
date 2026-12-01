@@ -7,9 +7,11 @@ package labs.lab9
  * @property sequence the sequence within that millisecond.
  */
 data class StreamId(val millis: Long, val sequence: Long) : Comparable<StreamId> {
-    override fun compareTo(other: StreamId): Int =
-        compareValuesBy(this, other, StreamId::millis, StreamId::sequence)
+    override fun compareTo(other: StreamId): Int = compareValuesBy(this, other, StreamId::millis, StreamId::sequence)
 
+    /**
+     * Factory helpers.
+     */
     companion object {
         /**
          * Parses `{millis}-{sequence}`; a bare `{millis}` means sequence 0.
@@ -35,16 +37,21 @@ data class Delivery(val consumerId: Long, val eventId: String, val emittedAt: Lo
      */
     fun encode(): String = listOf(consumerId, eventId, emittedAt, data).joinToString(SEPARATOR)
 
+    /**
+     * Factory helpers.
+     */
     companion object {
         private const val SEPARATOR = "|"
         private const val FIELDS = 4
+        private const val EMITTED_PART = 2
+        private const val DATA_PART = 3
 
         /**
          * Parses the form [encode] writes.
          */
         fun decode(raw: String): Delivery {
             val parts = raw.split(SEPARATOR, limit = FIELDS)
-            return Delivery(parts[0].toLong(), parts[1], parts[2].toLong(), parts[3])
+            return Delivery(parts[0].toLong(), parts[1], parts[EMITTED_PART].toLong(), parts[DATA_PART])
         }
     }
 }

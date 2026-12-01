@@ -42,7 +42,8 @@ fun Route.coreRoutes(core: Core) {
         call.respondText(core.publish(parameters.getOrFail<Long>("consumerId"), event))
     }
     put("/lab9/routing") {
-        core.routing = enumValueOf<Routing>(call.request.queryParameters.getOrFail("value").uppercase())
+        val value = call.request.queryParameters.getOrFail("value")
+        core.routing = enumValueOf<Routing>(value.uppercase())
         call.respondText("routing=${core.routing}")
     }
 }

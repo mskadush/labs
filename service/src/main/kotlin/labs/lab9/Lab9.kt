@@ -26,10 +26,12 @@ fun Application.lab9(registry: PrometheusMeterRegistry) {
             val gateway = Gateway(config, redis, registry, this)
             routing { gatewayRoutes(gateway) }
         }
+
         Lab9Role.CORE -> {
             val core = Core(config, redis, registry)
             routing { coreRoutes(core) }
         }
+
         Lab9Role.OFF -> Unit
     }
 }

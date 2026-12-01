@@ -1,11 +1,11 @@
 package labs.lab9.outbound
 
-import io.lettuce.core.LettuceFutures
 import io.lettuce.core.Range
 import io.lettuce.core.RedisClient
 import io.lettuce.core.XAddArgs
 import io.lettuce.core.pubsub.RedisPubSubAdapter
 import io.lettuce.core.pubsub.api.sync.RedisPubSubCommands
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import labs.lab9.Delivery
@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
  *
  * Calls block on the Lettuce connection, so each one hops to the IO dispatcher.
  */
-class RedisStore(url: String) : AutoCloseable {
+class RedisStore(url: String, private val io: CoroutineDispatcher = Dispatchers.IO) : AutoCloseable {
     private val client = RedisClient.create(url)
     private val connection = client.connect()
     private val commands = connection.sync()
@@ -25,7 +25,7 @@ class RedisStore(url: String) : AutoCloseable {
     /**
      * Appends to `events:{consumerId}`, capped near 100 entries; returns the stream id.
      */
-    suspend fun append(consumerId: Long, data: String, emittedAt: Long): String = withContext(Dispatchers.IO) {
+    suspend fun append(consumerId: Long, data: String, emittedAt: Long): String = withContext(io) {
         commands.xadd(
             eventsKey(consumerId),
             XAddArgs().maxlen(STREAM_MAX).approximateTrimming(),
@@ -36,7 +36,7 @@ class RedisStore(url: String) : AutoCloseable {
     /**
      * The entries after [afterId], oldest first.
      */
-    suspend fun replay(consumerId: Long, afterId: String): List<Delivery> = withContext(Dispatchers.IO) {
+    suspend fun replay(consumerId: Long, afterId: String): List<Delivery> = withContext(io) {
         val range = Range.from(Range.Boundary.excluding(afterId), Range.Boundary.unbounded<String>())
         commands.xrange(eventsKey(consumerId), range).map { entry ->
             Delivery(consumerId, entry.id, entry.body.getValue("emittedAt").toLong(), entry.body.getValue("data"))
@@ -46,14 +46,14 @@ class RedisStore(url: String) : AutoCloseable {
     /**
      * The gateways that list this consumer as connected.
      */
-    suspend fun gatewaysOf(consumerId: Long): Set<String> = withContext(Dispatchers.IO) {
+    suspend fun gatewaysOf(consumerId: Long): Set<String> = withContext(io) {
         commands.smembers(connKey(consumerId))
     }
 
     /**
      * Adds the gateway to `conn:{consumerId}` and renews the key's TTL.
      */
-    suspend fun register(consumerId: Long, gatewayId: String) = withContext(Dispatchers.IO) {
+    suspend fun register(consumerId: Long, gatewayId: String): Boolean = withContext(io) {
         commands.sadd(connKey(consumerId), gatewayId)
         commands.expire(connKey(consumerId), CONN_TTL_SECONDS)
     }
@@ -61,24 +61,24 @@ class RedisStore(url: String) : AutoCloseable {
     /**
      * Removes the gateway from `conn:{consumerId}`.
      */
-    suspend fun unregister(consumerId: Long, gatewayId: String) = withContext(Dispatchers.IO) {
+    suspend fun unregister(consumerId: Long, gatewayId: String): Long = withContext(io) {
         commands.srem(connKey(consumerId), gatewayId)
     }
 
     /**
      * Heartbeat for many consumers at once, pipelined; also heals a registry Redis lost.
      */
-    suspend fun renewAll(consumerIds: Collection<Long>, gatewayId: String) = withContext(Dispatchers.IO) {
+    suspend fun renewAll(consumerIds: Collection<Long>, gatewayId: String): Unit = withContext(io) {
         val futures = consumerIds.flatMap { id ->
             listOf(pipeline.sadd(connKey(id), gatewayId), pipeline.expire(connKey(id), CONN_TTL_SECONDS))
         }
-        LettuceFutures.awaitAll(AWAIT_SECONDS, TimeUnit.SECONDS, *futures.toTypedArray())
+        futures.forEach { it.get(AWAIT_SECONDS, TimeUnit.SECONDS) }
     }
 
     /**
      * Sends [message] to a pub/sub [channel].
      */
-    suspend fun send(channel: String, message: String) = withContext(Dispatchers.IO) {
+    suspend fun send(channel: String, message: String): Long = withContext(io) {
         commands.publish(channel, message)
     }
 
@@ -90,7 +90,7 @@ class RedisStore(url: String) : AutoCloseable {
         pubSub.addListener(object : RedisPubSubAdapter<String, String>() {
             override fun message(channel: String, message: String) = onDelivery(Delivery.decode(message))
         })
-        return Subscriber(pubSub.sync())
+        return Subscriber(pubSub.sync(), io)
     }
 
     override fun close() {
@@ -103,20 +103,26 @@ class RedisStore(url: String) : AutoCloseable {
      *
      * @property commands the Lettuce pub/sub commands.
      */
-    class Subscriber(private val commands: RedisPubSubCommands<String, String>) {
+    class Subscriber(
+        private val commands: RedisPubSubCommands<String, String>,
+        private val io: CoroutineDispatcher,
+    ) {
         /**
          * Starts receiving [channel].
          */
-        suspend fun subscribe(channel: String) = withContext(Dispatchers.IO) { commands.subscribe(channel) }
+        suspend fun subscribe(channel: String): Unit = withContext(io) { commands.subscribe(channel) }
 
         /**
 
          * Stops receiving [channel].
 
          */
-        suspend fun unsubscribe(channel: String) = withContext(Dispatchers.IO) { commands.unsubscribe(channel) }
+        suspend fun unsubscribe(channel: String): Unit = withContext(io) { commands.unsubscribe(channel) }
     }
 
+    /**
+     * Key and channel names.
+     */
     companion object {
         private const val STREAM_MAX = 100L
         private const val CONN_TTL_SECONDS = 30L
