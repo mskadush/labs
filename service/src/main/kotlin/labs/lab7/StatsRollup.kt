@@ -48,12 +48,11 @@ class StatsRollup(private val database: Database, private val scope: CoroutineSc
         job = null
     }
 
-    private fun newestId(connection: Connection): Long =
-        connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT coalesce(max(id), 0) FROM disputes").use { rows ->
-                rows.next().let { rows.getLong(1) }
-            }
+    private fun newestId(connection: Connection): Long = connection.createStatement().use { statement ->
+        statement.executeQuery("SELECT coalesce(max(id), 0) FROM disputes").use { rows ->
+            rows.next().let { rows.getLong(1) }
         }
+    }
 
     private fun add(connection: Connection, from: Long, to: Long) {
         connection.prepareStatement(ADD).use { statement ->

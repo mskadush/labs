@@ -22,7 +22,7 @@ class WaitSampler(private val database: Database, registry: MeterRegistry) {
                         while (result.next()) {
                             val type = result.getString(1)
                             val tags = Tags.of("wait_event_type", type, "wait_event", result.getString(2))
-                            add(MultiGauge.Row.of(tags, result.getLong(3)))
+                            add(MultiGauge.Row.of(tags, result.getLong(COUNT_COLUMN)))
                         }
                     }
                 }
@@ -32,6 +32,7 @@ class WaitSampler(private val database: Database, registry: MeterRegistry) {
     }
 
     private companion object {
+        const val COUNT_COLUMN = 3
         const val WAITS = "SELECT coalesce(wait_event_type, 'none'), coalesce(wait_event, 'none'), count(*) " +
             "FROM pg_stat_activity WHERE datname = 'disputes' AND pid <> pg_backend_pid() GROUP BY 1, 2"
     }

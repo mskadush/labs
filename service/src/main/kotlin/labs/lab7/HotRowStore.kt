@@ -19,7 +19,7 @@ class HotRowStore(private val database: Database, private val random: Random = R
         val id = connection.prepareStatement(INSERT).use { statement ->
             statement.setLong(1, random.nextLong(1, SEEDED_TRANSACTIONS + 1))
             statement.setLong(2, random.nextLong(SEEDED_CONSUMERS))
-            statement.setLong(3, merchantId)
+            statement.setLong(MERCHANT_PARAM, merchantId)
             statement.executeQuery().use { rows -> rows.next().let { rows.getLong(1) } }
         }
         bump(connection, merchantId, mode)
@@ -65,6 +65,7 @@ class HotRowStore(private val database: Database, private val random: Random = R
         const val SEEDED_TRANSACTIONS = 2_000_000L
         const val SEEDED_CONSUMERS = 200_000L
         const val SLOT_COUNT = 64
+        const val MERCHANT_PARAM = 3
         const val INSERT = "INSERT INTO disputes (transaction_id, consumer_id, merchant_id, status, created_at, " +
             "updated_at) VALUES (?, ?, ?, 'OPEN', now(), now()) RETURNING id"
         const val BUMP_SINGLE = "UPDATE merchant_stats SET open_count = open_count + 1 WHERE merchant_id = ?"

@@ -10,12 +10,10 @@ import io.ktor.server.config.ApplicationConfig
  * @property citusPassword coordinator password, read from the `CITUS_DB_PASSWORD` alias.
  * @property citusPoolSize maximum size of the coordinator pool.
  */
-data class Lab7Config(
-    val citusUrl: String,
-    val citusUser: String,
-    val citusPassword: String,
-    val citusPoolSize: Int,
-) {
+data class Lab7Config(val citusUrl: String, val citusUser: String, val citusPassword: String, val citusPoolSize: Int) {
+    /**
+     * Reader for the `lab7` section.
+     */
     companion object {
         /**
          * Returns null when `lab7.enabled` is false; Lab 7 then adds nothing to the service.

@@ -21,15 +21,14 @@ class CitusQueries(private val citus: Database) {
         it.setString(2, status)
     }
 
-    private suspend fun ids(sql: String, bind: (PreparedStatement) -> Unit): List<Long> =
-        citus.query { connection ->
-            connection.prepareStatement(sql).use { statement ->
-                bind(statement)
-                statement.executeQuery().use { rows ->
-                    buildList { while (rows.next()) add(rows.getLong(1)) }
-                }
+    private suspend fun ids(sql: String, bind: (PreparedStatement) -> Unit): List<Long> = citus.query { connection ->
+        connection.prepareStatement(sql).use { statement ->
+            bind(statement)
+            statement.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(rows.getLong(1)) }
             }
         }
+    }
 
     private companion object {
         const val BY_CONSUMER = "SELECT id FROM disputes WHERE consumer_id = ? ORDER BY id DESC LIMIT 50"
