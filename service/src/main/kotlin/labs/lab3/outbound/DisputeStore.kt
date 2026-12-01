@@ -40,7 +40,13 @@ class DisputeStore(
         val ownerQuery = connection.prepareStatement("SELECT consumer_id, merchant_id FROM transactions WHERE id = ?")
         val owner = ownerQuery.use { statement ->
             statement.setLong(1, transactionId)
-            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong("consumer_id") to rows.getLong("merchant_id") else null }
+            statement.executeQuery().use { rows ->
+                if (rows.next()) {
+                    rows.getLong("consumer_id") to rows.getLong("merchant_id")
+                } else {
+                    null
+                }
+            }
         } ?: return Outcome.UNKNOWN_TRANSACTION
         val countQuery = connection.prepareStatement(
             "SELECT count(*) FROM disputes WHERE consumer_id = ? AND transaction_id = ? AND status <> 'CLOSED'",
