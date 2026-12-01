@@ -89,9 +89,10 @@ val RaceUnitTest by testSuite {
         return try {
             a.exec("TRUNCATE dispute_events, disputes, transactions RESTART IDENTITY CASCADE")
             a.exec("DROP INDEX IF EXISTS one_open_dispute")
-            val txn = a.scalar(
+            val inserted = a.scalar(
                 "INSERT INTO transactions (consumer_id, merchant_id, amount_cents) VALUES (1, 1, 500) RETURNING id",
-            ).toInt()
+            )
+            val txn = inserted.toInt()
             block(a, b, observer, txn)
         } finally {
             listOf(a, b, observer).forEach { it.close() }
@@ -103,11 +104,14 @@ val RaceUnitTest by testSuite {
     testSuite("race 1: check then insert") {
         test("break: both sessions see zero and both insert") {
             withSessions { a, b, observer, txn ->
-                a.tx(); b.tx()
+                a.tx()
+                b.tx()
                 a.scalar(OPEN_COUNT, txn) shouldBe 0L
                 b.scalar(OPEN_COUNT, txn) shouldBe 0L
-                a.insertOpen(txn); a.commit()
-                b.insertOpen(txn); b.commit()
+                a.insertOpen(txn)
+                a.commit()
+                b.insertOpen(txn)
+                b.commit()
                 observer.scalar(OPEN_COUNT, txn) shouldBe 2L
             }
         }
@@ -115,7 +119,8 @@ val RaceUnitTest by testSuite {
         test("fix A: the partial unique index blocks B at the insert, then fails with 23505") {
             withSessions { a, b, observer, txn ->
                 a.exec(CREATE_INDEX)
-                a.tx(); b.tx()
+                a.tx()
+                b.tx()
                 a.scalar(OPEN_COUNT, txn) shouldBe 0L
                 b.scalar(OPEN_COUNT, txn) shouldBe 0L
                 a.insertOpen(txn)
@@ -138,8 +143,12 @@ val RaceUnitTest by testSuite {
                 b.tx().transactionIsolation = Connection.TRANSACTION_SERIALIZABLE
                 a.scalar(OPEN_COUNT, txn) shouldBe 0L
                 b.scalar(OPEN_COUNT, txn) shouldBe 0L
-                a.insertOpen(txn); a.commit()
-                val failure = runCatching { b.insertOpen(txn); b.commit() }.exceptionOrNull() as SQLException?
+                a.insertOpen(txn)
+                a.commit()
+                val failure = runCatching {
+                    b.insertOpen(txn)
+                    b.commit()
+                }.exceptionOrNull() as SQLException?
                 failure?.sqlState shouldBe SERIALIZATION_FAILURE
                 b.rollback()
                 observer.scalar(OPEN_COUNT, txn) shouldBe 1L

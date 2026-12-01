@@ -21,7 +21,10 @@ import kotlin.time.TimeSource
  * The backend pid of this connection, the handle [awaitBlocked] looks up in `pg_stat_activity`.
  */
 fun Connection.pid(): Int = createStatement().use { s ->
-    s.executeQuery("SELECT pg_backend_pid()").use { it.next(); it.getInt(1) }
+    s.executeQuery("SELECT pg_backend_pid()").use { rows ->
+        rows.next()
+        rows.getInt(1)
+    }
 }
 
 /**
@@ -34,7 +37,10 @@ fun Connection.tx(): Connection = apply { autoCommit = false }
  */
 fun Connection.scalar(sql: String, vararg args: Any): Long = prepareStatement(sql).use { s ->
     args.forEachIndexed { i, a -> s.setObject(i + 1, a) }
-    s.executeQuery().use { it.next(); it.getLong(1) }
+    s.executeQuery().use { rows ->
+        rows.next()
+        rows.getLong(1)
+    }
 }
 
 /**

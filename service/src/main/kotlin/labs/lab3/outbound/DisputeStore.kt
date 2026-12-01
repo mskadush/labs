@@ -40,11 +40,12 @@ class DisputeStore(
         val ownerQuery = connection.prepareStatement("SELECT consumer_id, merchant_id FROM transactions WHERE id = ?")
         val owner = ownerQuery.use { statement ->
             statement.setLong(1, transactionId)
-            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) to rows.getLong(2) else null }
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong("consumer_id") to rows.getLong("merchant_id") else null }
         } ?: return Outcome.UNKNOWN_TRANSACTION
-        val open = connection.prepareStatement(
+        val countQuery = connection.prepareStatement(
             "SELECT count(*) FROM disputes WHERE consumer_id = ? AND transaction_id = ? AND status <> 'CLOSED'",
-        ).use { statement ->
+        )
+        val open = countQuery.use { statement ->
             statement.setLong(1, owner.first)
             statement.setLong(2, transactionId)
             statement.executeQuery().use { rows -> rows.next().let { rows.getLong(1) } }
@@ -52,15 +53,17 @@ class DisputeStore(
         hook.at("after-check")
         if (open > 0) return Outcome.DUPLICATE
         val now = Timestamp.from(clock.instant())
-        connection.prepareStatement(
+        val insert = connection.prepareStatement(
             "INSERT INTO disputes (transaction_id, consumer_id, merchant_id, status, created_at, updated_at) " +
                 "VALUES (?, ?, ?, 'OPEN', ?, ?)",
-        ).use { statement ->
-            statement.setLong(1, transactionId)
-            statement.setLong(2, owner.first)
-            statement.setLong(3, owner.second)
-            statement.setTimestamp(4, now)
-            statement.setTimestamp(5, now)
+        )
+        insert.use { statement ->
+            var column = 0
+            statement.setLong(++column, transactionId)
+            statement.setLong(++column, owner.first)
+            statement.setLong(++column, owner.second)
+            statement.setTimestamp(++column, now)
+            statement.setTimestamp(++column, now)
             statement.executeUpdate()
         }
         return Outcome.OPENED
