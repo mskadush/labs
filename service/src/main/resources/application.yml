@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/disputes
+    username: app
+    password: app
+    hikari: { maximum-pool-size: 20 }
+management:
+  endpoints.web.exposure.include: health,prometheus
+  metrics.distribution.percentiles-histogram.http.server.requests: true

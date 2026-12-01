@@ -1,0 +1,9 @@
+# Defaults plus these overrides. Later labs add controllers with many small handlers.
+style:
+  MagicNumber:
+    ignoreAnnotated: ['Test']
+  MaxLineLength:
+    maxLineLength: 140
+complexity:
+  TooManyFunctions:
+    thresholdInClasses: 20
