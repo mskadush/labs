@@ -61,7 +61,7 @@ Because every gateway renews the shared `conn:{id}` key, a crashed gateway's ent
 Run:
 
 ```
-sudo docker compose --profile lab9 up -d
+sudo docker --config /home/debian/.docker compose --profile lab9 up -d
 DB_PASSWORD=app ./gradlew :service:installDist
 S=service/build/install/service/bin/service
 ulimit -n 65536
@@ -69,7 +69,7 @@ DB_PASSWORD=app $S -P:lab9.role=gateway -P:lab9.gatewayId=gw1 -P:ktor.deployment
 DB_PASSWORD=app $S -P:lab9.role=gateway -P:lab9.gatewayId=gw2 -P:ktor.deployment.port=8092 &
 DB_PASSWORD=app $S -P:lab9.role=core &
 ./gradlew :service:lab9Client -Plab9Args="connections=5000 consumers=4000 ports=8091,8092 duration=120"
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab9.js
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab9.js
 ```
 
 Experiments (switch the core without restarting; `curl -X PUT 'localhost:8080/lab9/routing?value=blind|registry|user'`):
@@ -79,6 +79,6 @@ Experiments (switch the core without restarting; `curl -X PUT 'localhost:8080/la
 3. Registry: routing `registry`. Delivered equals published again.
 4. Multiple devices: `connections=8000 consumers=4000`; each consumer's second stream is on the other gateway, so delivered is about twice published.
 5. Crash: `kill -9` the gw1 pid mid-run. Run with `curl -X PUT 'localhost:8092/lab9/replay?enabled=false'` first (gaps), then `enabled=true` (no gaps). Restart gw1 for the next run.
-6. Per-user channels: start gateways with `-P:lab9.channels=user`, routing `user`; watch `sudo docker compose exec redis-lab9 redis-cli PUBSUB NUMSUB user:1` and the Redis CPU panel.
+6. Per-user channels: start gateways with `-P:lab9.channels=user`, routing `user`; watch `sudo docker --config /home/debian/.docker compose exec redis-lab9 redis-cli PUBSUB NUMSUB user:1` and the Redis CPU panel.
 
 Lint: `./gradlew :service:detekt :service:detektMain`. Test: `./gradlew :service:test`.

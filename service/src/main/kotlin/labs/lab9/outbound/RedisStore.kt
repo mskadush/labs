@@ -103,10 +103,7 @@ class RedisStore(url: String, private val io: CoroutineDispatcher = Dispatchers.
      *
      * @property commands the Lettuce pub/sub commands.
      */
-    class Subscriber(
-        private val commands: RedisPubSubCommands<String, String>,
-        private val io: CoroutineDispatcher,
-    ) {
+    class Subscriber(private val commands: RedisPubSubCommands<String, String>, private val io: CoroutineDispatcher) {
         /**
          * Starts receiving [channel].
          */
