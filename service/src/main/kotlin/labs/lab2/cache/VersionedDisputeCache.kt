@@ -11,9 +11,8 @@ import labs.lab2.Dispute
 /**
  * Cache-aside on a Redis hash `dispute:{id}` with fields `v` and `body`.
  *
- * The update writes a marker (the new `v`, no body) instead of deleting, and a read-path put lands only when its
- * version is newer, so a slow reader cannot write the old row back. With [markerOnUpdate] false the update deletes
- * the key, which is the variant that brings the race back.
+ * The update writes a marker (the new `v`, no body) and a put lands only if its version is newer, so a slow reader
+ * cannot write the old row back. With [markerOnUpdate] false the update deletes the key and the race returns.
  *
  * @property client the Lettuce client, shut down on close.
  * @property commands Lettuce async commands.
@@ -27,34 +26,37 @@ class VersionedDisputeCache(
     private val markerOnUpdate: Boolean,
 ) : DisputeCache {
 
-    override suspend fun get(id: Long): Dispute? =
-        commands.hget(key(id), "body")
-            .await()
-            ?.let { Json.decodeFromString<Dispute>(it) }
+    override suspend fun get(id: Long): Dispute? {
+        val raw = commands.hget(key(id), "body").await()
+        return raw?.let { Json.decodeFromString<Dispute>(it) }
+    }
 
     override suspend fun put(dispute: Dispute) {
-        commands.eval<Long>(
+        val keys = arrayOf(key(dispute.id))
+        val reply = commands.eval<Long>(
             PUT_IF_NEWER,
             ScriptOutputType.INTEGER,
-            arrayOf(key(dispute.id)),
+            keys,
             dispute.version.toString(),
             Json.encodeToString(dispute),
             ttlSeconds.toString(),
-        ).await()
+        )
+        reply.await()
     }
 
     override suspend fun evict(updated: Dispute) {
         if (markerOnUpdate) {
-            commands.eval<Long>(
+            val keys = arrayOf(key(updated.id))
+            val reply = commands.eval<Long>(
                 MARK_VERSION,
                 ScriptOutputType.INTEGER,
-                arrayOf(key(updated.id)),
+                keys,
                 updated.version.toString(),
                 ttlSeconds.toString(),
-            ).await()
+            )
+            reply.await()
         } else {
-            commands.del(key(updated.id))
-                .await()
+            commands.del(key(updated.id)).await()
         }
     }
 

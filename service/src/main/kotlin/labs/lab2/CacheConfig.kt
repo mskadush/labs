@@ -10,18 +10,19 @@ import io.ktor.server.config.ApplicationConfig
  * @property redisUrl Lettuce URI of the shared Redis; unused by none and caffeine.
  */
 data class CacheConfig(val mode: String, val ttlSeconds: Long, val redisUrl: String) {
+    /**
+     * Holds the section reader.
+     */
     companion object {
+        private fun ApplicationConfig.string(path: String): String = property(path).getString()
+
         /**
          * Reads the `cache` section; a missing key fails startup.
          */
         fun from(config: ApplicationConfig): CacheConfig = CacheConfig(
-            mode = config.property("cache.mode")
-                .getString(),
-            ttlSeconds = config.property("cache.ttlSeconds")
-                .getString()
-                .toLong(),
-            redisUrl = config.property("cache.redisUrl")
-                .getString(),
+            mode = config.string("cache.mode"),
+            ttlSeconds = config.string("cache.ttlSeconds").toLong(),
+            redisUrl = config.string("cache.redisUrl"),
         )
     }
 }

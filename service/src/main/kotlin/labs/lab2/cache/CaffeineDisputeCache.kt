@@ -10,7 +10,8 @@ import java.time.Duration
  * @param ttl expire-after-write.
  */
 class CaffeineDisputeCache(ttl: Duration) : DisputeCache {
-    private val entries = Caffeine.newBuilder()
+    private val entries = Caffeine
+        .newBuilder()
         .maximumSize(MAX_SIZE)
         .expireAfterWrite(ttl)
         .build<Long, Dispute>()

@@ -31,12 +31,16 @@ fun Application.lab2Module(database: Database, registry: MeterRegistry) {
  */
 fun buildCache(config: CacheConfig): DisputeCache = when (config.mode) {
     "none" -> NoCache
+
     "caffeine" -> CaffeineDisputeCache(Duration.ofSeconds(config.ttlSeconds))
+
     "redis" -> redisCache(config) { client, commands -> RedisDisputeCache(client, commands, config.ttlSeconds) }
+
     "versioned", "versioned-delete" -> redisCache(config) { client, commands ->
         VersionedDisputeCache(client, commands, config.ttlSeconds, markerOnUpdate = config.mode == "versioned")
     }
-    else -> error("cache.mode must be none, caffeine, redis, versioned or versioned-delete, got '${config.mode}'")
+
+    else -> throw UnsupportedOperationException("cache.mode: none, caffeine, redis, versioned or versioned-delete")
 }
 
 private fun redisCache(
@@ -44,7 +48,7 @@ private fun redisCache(
     build: (RedisClient, RedisAsyncCommands<String, String>) -> DisputeCache,
 ): DisputeCache {
     val client = RedisClient.create(config.redisUrl)
-    val commands = client.connect()
-        .async()
+    val connection = client.connect()
+    val commands = connection.async()
     return build(client, commands)
 }

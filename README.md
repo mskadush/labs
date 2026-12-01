@@ -58,11 +58,11 @@ Translations from the book:
 Run (Redis and Postgres up, schema seeded as in Lab 0):
 
 ```
-sudo docker compose --profile lab2 up -d
+sudo docker --config /home/debian/.docker compose --profile lab2 up -d
 ./gradlew :service:installDist
 export DB_PASSWORD=app CACHE_MODE=caffeine   # none | caffeine | redis | versioned | versioned-delete
 for p in 18081 18082 18083; do service/build/install/service/bin/service -port=$p & done
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab2.js
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab2.js
 ```
 
 Experiments, in order:

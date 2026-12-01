@@ -23,19 +23,18 @@ class RedisDisputeCache(
     private val ttlSeconds: Long,
 ) : DisputeCache {
 
-    override suspend fun get(id: Long): Dispute? =
-        commands.get(key(id))
-            .await()
-            ?.let { Json.decodeFromString<Dispute>(it) }
+    override suspend fun get(id: Long): Dispute? {
+        val raw = commands.get(key(id)).await()
+        return raw?.let { Json.decodeFromString<Dispute>(it) }
+    }
 
     override suspend fun put(dispute: Dispute) {
-        commands.set(key(dispute.id), Json.encodeToString(dispute), SetArgs.Builder.ex(ttlSeconds))
-            .await()
+        val args = SetArgs.Builder.ex(ttlSeconds)
+        commands.set(key(dispute.id), Json.encodeToString(dispute), args).await()
     }
 
     override suspend fun evict(updated: Dispute) {
-        commands.del(key(updated.id))
-            .await()
+        commands.del(key(updated.id)).await()
     }
 
     override fun close() = client.shutdown()

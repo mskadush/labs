@@ -30,12 +30,7 @@ interface DisputeStore {
 class JdbcDisputeStore(private val database: Database) : DisputeStore {
 
     override suspend fun find(id: Long): Dispute? = database.query { connection ->
-        connection.prepareStatement("SELECT $COLUMNS FROM disputes WHERE id = ?")
-            .use { statement ->
-                statement.setLong(1, id)
-                statement.executeQuery()
-                    .use { rows -> if (rows.next()) rows.toDispute() else null }
-            }
+        connection.queryOne("SELECT $COLUMNS FROM disputes WHERE id = ?", id)
     }
 
     override suspend fun changeStatus(id: Long, status: String): Dispute? = database.query { connection ->
@@ -51,13 +46,26 @@ class JdbcDisputeStore(private val database: Database) : DisputeStore {
         }
     }
 
-    private fun Connection.updateRow(id: Long, status: String): Dispute? = prepareStatement(
-        "UPDATE disputes SET status = ?, version = version + 1, updated_at = now() WHERE id = ? RETURNING $COLUMNS",
-    ).use { statement ->
-        statement.setString(1, status)
-        statement.setLong(2, id)
-        statement.executeQuery()
-            .use { rows -> if (rows.next()) rows.toDispute() else null }
+    private fun Connection.queryOne(sql: String, id: Long): Dispute? {
+        val statement = prepareStatement(sql)
+        return statement.use {
+            it.setLong(1, id)
+            val rows = it.executeQuery()
+            rows.use { result -> if (result.next()) result.toDispute() else null }
+        }
+    }
+
+    private fun Connection.updateRow(id: Long, status: String): Dispute? {
+        val statement = prepareStatement(
+            "UPDATE disputes SET status = ?, version = version + 1, updated_at = now() WHERE id = ? " +
+                "RETURNING $COLUMNS",
+        )
+        return statement.use {
+            it.setString(1, status)
+            it.setLong(2, id)
+            val rows = it.executeQuery()
+            rows.use { result -> if (result.next()) result.toDispute() else null }
+        }
     }
 
     private fun Connection.insertEvent(id: Long, status: String) = prepareStatement(
