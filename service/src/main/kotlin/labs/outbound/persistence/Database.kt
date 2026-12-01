@@ -29,6 +29,9 @@ class Database(private val pool: HikariDataSource, private val io: CoroutineDisp
 
     override fun close() = pool.close()
 
+    /**
+     * Opens pools.
+     */
     companion object {
         /**
          * Opens the pool, runs the Flyway migrations and returns the database.
@@ -43,7 +46,11 @@ class Database(private val pool: HikariDataSource, private val io: CoroutineDisp
                     metricsTrackerFactory = MicrometerMetricsTrackerFactory(registry)
                 },
             )
-            Flyway.configure().dataSource(pool).load().migrate()
+            Flyway
+                .configure()
+                .dataSource(pool)
+                .load()
+                .migrate()
             return Database(pool)
         }
     }
