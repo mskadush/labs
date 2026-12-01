@@ -70,13 +70,23 @@ class DisputeStore(
      * What [open] did.
      */
     enum class Outcome {
-        /** The dispute was inserted. */
+        /**
+         * The dispute was inserted.
+         */
         OPENED,
 
-        /** One was already open, by the check or by the unique index. */
+        /**
+
+         * One was already open, by the check or by the unique index.
+
+         */
         DUPLICATE,
 
-        /** No such transaction. */
+        /**
+
+         * No such transaction.
+
+         */
         UNKNOWN_TRANSACTION,
     }
 
