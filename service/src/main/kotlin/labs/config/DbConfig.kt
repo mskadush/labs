@@ -11,6 +11,9 @@ import io.ktor.server.config.ApplicationConfig
  * @property poolSize maximum Hikari pool size.
  */
 data class DbConfig(val url: String, val user: String, val password: String, val poolSize: Int) {
+    /**
+     * Reads the section from the Ktor config.
+     */
     companion object {
         /**
          * Reads the `db` section; a missing key fails startup.
