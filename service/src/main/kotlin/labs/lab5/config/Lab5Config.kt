@@ -20,6 +20,9 @@ data class Lab5Config(
     val esUrl: String,
     val index: String,
 ) {
+    /**
+     * Reads the section from the Ktor config.
+     */
     companion object {
         /**
          * Reads the `lab5` section; a missing key fails startup.

@@ -37,7 +37,7 @@ fun Application.lab5(database: Database, registry: MeterRegistry) {
     routing { lab5Routes(DisputeStore(database), es, sink) }
 }
 
-private fun consumerProperties(config: Lab5Config) = Properties().apply {
+private fun consumerProperties(config: Lab5Config): Properties = Properties().apply {
     put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, config.bootstrap)
     put(ConsumerConfig.GROUP_ID_CONFIG, config.group)
     put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false")

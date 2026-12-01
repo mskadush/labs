@@ -57,7 +57,16 @@ class DisputeStore(private val database: Database) {
                 statement.setArray(1, connection.createArrayOf("bigint", ids.toTypedArray()))
                 statement.executeQuery().use { rs ->
                     buildList {
-                        while (rs.next()) add(DisputeRow(rs.getLong(1), rs.getString(2), rs.getInt(3), rs.getString(4)))
+                        while (rs.next()) {
+                            add(
+                                DisputeRow(
+                                    rs.getLong("id"),
+                                    rs.getString("status"),
+                                    rs.getInt("version"),
+                                    rs.getString("notes"),
+                                ),
+                            )
+                        }
                     }
                 }
             }
