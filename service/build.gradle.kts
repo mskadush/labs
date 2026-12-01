@@ -23,6 +23,8 @@ dependencies {
 	implementation("io.ktor:ktor-server-netty:$ktorVersion")
 	implementation("io.ktor:ktor-server-core:$ktorVersion")
 	implementation("io.ktor:ktor-server-metrics-micrometer:$ktorVersion")
+	implementation("io.ktor:ktor-server-sse:$ktorVersion")
+	implementation("io.lettuce:lettuce-core:${libs.versions.lettuce.get()}")
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
 	implementation("com.zaxxer:HikariCP:${libs.versions.hikari.get()}")
@@ -59,4 +61,11 @@ tasks.named("check") {
 
 tasks.withType<Test>().configureEach {
 	useJUnitPlatform()
+}
+
+// Lab 9 load generator: a plain main in the test sources, run with -Plab9Args="connections=5000 consumers=4000".
+tasks.register<JavaExec>("lab9Client") {
+	classpath = sourceSets["test"].runtimeClasspath
+	mainClass = "labs.lab9.Lab9ClientKt"
+	args = (findProperty("lab9Args") as String? ?: "").split(" ").filter { it.isNotBlank() }
 }

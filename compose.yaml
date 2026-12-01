@@ -38,3 +38,14 @@ services:
     volumes: ["./load:/scripts:ro"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     environment: { K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" }
+  redis-lab9:
+    image: redis:7.4
+    pull_policy: never
+    profiles: [lab9]
+    ports: ["16379:6379"]   # host port remapped so it cannot clash with another lab's Redis
+  redis-exporter-lab9:
+    image: oliver006/redis_exporter:v1.66.0
+    pull_policy: never
+    profiles: [lab9]
+    environment: { REDIS_ADDR: "redis://redis-lab9:6379" }
+    depends_on: [redis-lab9]
