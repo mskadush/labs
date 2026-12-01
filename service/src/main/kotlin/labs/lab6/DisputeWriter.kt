@@ -107,10 +107,14 @@ class DisputeWriter(private val database: Database, private val onConflict: Bool
      * Rejection reasons and SQL constants.
      */
     companion object {
-        /** Reason of a rejected duplicate. */
+        /**
+         * Reason of a rejected duplicate.
+         */
         const val ALREADY_OPEN = "already open"
 
-        /** Reason when the transaction row is missing. */
+        /**
+         * Reason when the transaction row is missing.
+         */
         const val UNKNOWN_TRANSACTION = "unknown transaction"
         private const val UNIQUE_VIOLATION = "23505"
         private const val TRANSACTION_PARAM = 3

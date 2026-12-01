@@ -70,13 +70,19 @@ class IntakeStore(
      * The status names stored in Redis.
      */
     companion object {
-        /** Accepted, not yet processed. */
+        /**
+         * Accepted, not yet processed.
+         */
         const val PENDING = "PENDING"
 
-        /** A dispute row exists. */
+        /**
+         * A dispute row exists.
+         */
         const val OPENED = "OPENED"
 
-        /** The request was refused. */
+        /**
+         * The request was refused.
+         */
         const val REJECTED = "REJECTED"
     }
 }

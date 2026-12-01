@@ -49,14 +49,14 @@ Translations from the book: spring-kafka -> the plain `kafka-clients` (3 consume
 Run:
 
 ```
-sudo docker compose --profile lab6 up -d          # kafka, kafka-exporter, redis, redis-exporter
-sudo docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic dispute-intake --partitions 6
+sudo docker --config /home/debian/.docker compose --profile lab6 up -d          # kafka, kafka-exporter, redis, redis-exporter
+sudo docker --config /home/debian/.docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic dispute-intake --partitions 6
 DB_PASSWORD=app ./gradlew :service:run
 # once, after seeding transactions (see Lab 0): the sample the k6 scripts read
-sudo docker compose exec -T postgres psql -U app disputes -At -F, -c "SELECT consumer_id, id FROM transactions TABLESAMPLE BERNOULLI (10) LIMIT 100000" > load/lab6-transactions.csv
-sudo docker compose --profile tools run --rm -e ENDPOINT=/disputes/sync k6 run -o experimental-prometheus-rw /scripts/lab6.js   # sync spike
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab6.js                              # queued spike
-sudo docker compose --profile tools run --rm k6 run /scripts/lab6-doubletap.js    # double tap + genuine duplicate
+sudo docker --config /home/debian/.docker compose exec -T postgres psql -U app disputes -At -F, -c "SELECT consumer_id, id FROM transactions TABLESAMPLE BERNOULLI (10) LIMIT 100000" > load/lab6-transactions.csv
+sudo docker --config /home/debian/.docker compose --profile tools run --rm -e ENDPOINT=/disputes/sync k6 run -o experimental-prometheus-rw /scripts/lab6.js   # sync spike
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab6.js                              # queued spike
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run /scripts/lab6-doubletap.js    # double tap + genuine duplicate
 ```
 
 Redelivery: run a second instance with `./gradlew :service:run --args="-port=8081"` and `INTAKE_COMMIT_EVERY=500`, `kill -9` it mid-run, restart it, then run the duplicates query from the book. For the second half drop the constraint (`ALTER TABLE disputes DROP CONSTRAINT disputes_intake_ref_key`) and restart with `INTAKE_IDEMPOTENT_INSERT=false`.
