@@ -1,7 +1,5 @@
+// Kotlin Gradle plugin is declared once here so every subproject shares one class loader for it.
+// Subprojects apply kotlin("...") without a version.
 plugins {
-    kotlin("jvm") version "2.1.0" apply false
-    kotlin("plugin.spring") version "2.1.0" apply false
-    id("org.springframework.boot") version "3.4.1" apply false
-    id("io.spring.dependency-management") version "1.1.7" apply false
-    id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
+	kotlin("jvm") version "2.3.0" apply false
 }

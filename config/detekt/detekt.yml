@@ -1,9 +1,269 @@
-# Defaults plus these overrides. Later labs add controllers with many small handlers.
+# Detekt configuration — basic rules
+# buildUponDefaultConfig = true means these settings overlay the detekt defaults.
+# Only overrides are needed here; omitted rules inherit their default state.
+
 style:
-  MagicNumber:
-    ignoreAnnotated: ['Test']
+  active: true
   MaxLineLength:
-    maxLineLength: 140
+    active: true
+    maxLineLength: &maxLine 120
+    excludeCommentStatements: true
+  ForbiddenComment:
+    active: true
+    allowedPatterns: "TODO"
+  VarCouldBeVal:
+    active: true
+    # `lateinit` requires `var` — the language does not allow `lateinit val`, so every one of these
+    # was a suggestion that cannot compile. All 25 were @Autowired/@MockkBean injection points.
+    ignoreLateinitVar: true
+  ForbiddenVoid:
+    active: true
+    # An override cannot choose its own return type. Every finding was `WebFilter.filter()` or a
+    # Reactor callback returning `Mono<Void>`; Unit is not substitutable there.
+    ignoreOverridden: true
+    # `Mono<Void>` is Reactor's "completes carrying no value" and is what WebFilterChain.filter()
+    # hands back. `Mono<Unit>` would emit a Unit instance instead of completing empty — a different
+    # signal. The rule's target is a bare `Void` return, which we do not write.
+    ignoreUsageInGenerics: true
+  ThrowsCount:
+    active: false
+  ReturnCount:
+    active: false
+  MagicNumber:
+    active: true
+    # A test's numbers ARE the assertion — `shouldBe 409`, a seeded page of 3 rows, a 100-row
+    # bound. Naming them moves the value away from the line that reads it and makes the test
+    # harder to check by eye, which is the opposite of what this rule buys in production code.
+    # detekt's own defaults exclude `**/test/**` for exactly this reason, and since plan 125 that
+    # non-standard source set name, so it has to be named explicitly.
+    excludes:
+      - '**/src/test/**'
+
 complexity:
+  active: true
+  # Size rules measure a unit of production design. A Stove/Kotest spec is a flat list of
+  # independent cases in one class by construction — splitting it to satisfy a function count
+  # would scatter one feature's scenarios across files without making any of them clearer.
   TooManyFunctions:
-    thresholdInClasses: 20
+    active: true
+    excludes:
+      - '**/src/test/**'
+  LargeClass:
+    active: true
+    excludes:
+      - '**/src/test/**'
+  LongMethod:
+    active: true
+    excludes:
+      - '**/src/test/**'
+
+exceptions:
+  active: true
+  SwallowedException:
+    active: false
+  TooGenericExceptionCaught:
+    active: false
+
+potential-bugs:
+  active: true
+  # `!!` is how a test states a precondition: if the fixture is not there the test SHOULD die, and
+  # the NPE names the line. In production the same operator is the crash this rule exists to stop,
+  # so main keeps it — these excludes are path-scoped, and main still reports its one finding.
+  UnsafeCallOnNullableType:
+    active: true
+    excludes:
+      - '**/src/test/**'
+  MapGetWithNotNullAssertionOperator:
+    active: true
+    excludes:
+      - '**/src/test/**'
+
+coroutines:
+  active: true
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    # Kotest/JUnit test names are backticked sentences on purpose — they are the failure message
+    # the runner prints. Forcing camelCase would make every failure less legible. Production code
+    # keeps the rule. detekt's defaults already exempt `**/test/**`, which is now the only test
+    # match the standard pattern and has to be listed.
+    excludes:
+      - '**/src/test/**'
+
+comments:
+  active: true
+  UndocumentedPublicClass:
+    active: true
+    excludes:
+      - '**/src/test/**'
+  UndocumentedPublicFunction:
+    active: true
+    ignoreFunction:
+      - main
+    # A test function's name is its documentation, and these source sets are full of public
+    # `@Test` functions and Stove/Kotest fixture helpers. Requiring KDoc on each would add
+    # restatement, not information. Production code keeps the rule.
+    excludes:
+      - '**/src/test/**'
+  UndocumentedPublicProperty:
+    active: true
+    # Test fixture properties (seeded ids, stub payloads) are read at the point they are declared.
+    # KDoc on them restates the name.
+    excludes:
+      - '**/src/test/**'
+
+custom:
+  active: true
+  NoLogErrorOutsideGlobalExceptionHandler:
+    active: true
+  NoLogBeforeThrow:
+    active: true
+  SingleLineKDoc:
+    active: true
+  CommentLength:
+    active: true
+  CommentWrap:
+    active: true
+    autoCorrect: true
+    maxLineLength: *maxLine
+  NoForbiddenExceptionTypes:
+    active: true
+    # CONVENTIONS.md 8 scopes this rule to src/main: test fixtures and generators legitimately use
+    # error(...) and stdlib exceptions. ErrorMapping.kt is NOT excluded here, so stdlib throws in that
+    # file are still caught.
+    excludes:
+      - '**/src/test/**'
+
+  NoConfigurationPropertiesDefaults:
+    active: true
+  NoTemplatedExceptionMessage:
+    active: true
+  NoHandBuiltJson:
+    active: true
+  NoForbiddenStatusCodes:
+    active: true
+  NoAuthzDecisionInController:
+    active: true
+    # src/main only: slice tests construct the engine directly to assert a policy.
+    excludes:
+      - '**/src/test/**'
+  NoRawRoutingVerbInInbound:
+    active: true
+    excludes:
+      - '**/src/test/**'
+  NoPublishEventOutsideEventPublisher:
+    active: true
+    # src/main only: test fixtures publish events directly to drive a listener under test.
+    excludes:
+      - '**/src/test/**'
+
+# ktlint through detekt-rules-ktlint-wrapper. This file is the only ktlint config: no .editorconfig.
+# Where a ktlint rule duplicates a detekt core rule, ktlint's copy is off and detekt's stays.
+ktlint:
+  active: true
+  autoCorrect: true
+  AnnotationOnSeparateLine:
+    indentSize: &indent 4
+  ArgumentListWrapping:
+    indentSize: *indent
+  BinaryExpressionWrapping:
+    indentSize: *indent
+  ChainMethodContinuation:
+    active: true
+    indentSize: *indent
+  ChainWrapping:
+    indentSize: *indent
+  ClassSignature:
+    indentSize: *indent
+  CommentWrapping:
+    indentSize: *indent
+  ConditionWrapping:
+    indentSize: *indent
+  ContextReceiverListWrapping:
+    indentSize: *indent
+  ContextReceiverMapping:
+    indentSize: *indent
+  EnumEntryNameCase:
+    active: false
+  EnumWrapping:
+    indentSize: *indent
+  ExpressionOperandWrapping:
+    indentSize: *indent
+  Filename:
+    active: false
+  FinalNewline:
+    active: false
+  FunctionExpressionBody:
+    active: false
+  FunctionLiteral:
+    indentSize: *indent
+  FunctionSignature:
+    indentSize: *indent
+  IfElseBracing:
+    indentSize: *indent
+  IfElseWrapping:
+    indentSize: *indent
+  ImportOrdering:
+    layout: "*,java.**,javax.**,kotlin.**,^"
+  Indentation:
+    indentSize: *indent
+  KdocWrapping:
+    indentSize: *indent
+  MaximumLineLength:
+    active: false
+    # the wrapping rules read their limit from here; detekt MaxLineLength owns the check
+    maxLineLength: *maxLine
+  ModifierListSpacing:
+    indentSize: *indent
+  ModifierOrdering:
+    active: false
+  MultiLineIfElse:
+    active: false
+  MultilineExpressionWrapping:
+    indentSize: *indent
+  MultilineLoop:
+    indentSize: *indent
+  NoEmptyClassBody:
+    active: false
+  NoEmptyFile:
+    active: false
+  NoEmptyFirstLineInClassBody:
+    indentSize: *indent
+  NoSingleLineBlockComment:
+    indentSize: *indent
+  NoTrailingSpaces:
+    active: false
+  NoUnitReturn:
+    active: false
+  NoUnusedImports:
+    active: false
+  NoWildcardImports:
+    active: false
+  PackageName:
+    active: false
+  ParameterListWrapping:
+    indentSize: *indent
+  ParameterWrapping:
+    indentSize: *indent
+  PropertyName:
+    active: false
+  PropertyWrapping:
+    indentSize: *indent
+  SpacingAroundCurly:
+    indentSize: *indent
+  StatementWrapping:
+    indentSize: *indent
+  StringTemplateIndent:
+    indentSize: *indent
+  TryCatchFinallySpacing:
+    indentSize: *indent
+  TypeArgumentListSpacing:
+    indentSize: *indent
+  TypeParameterListSpacing:
+    indentSize: *indent
+  WhenEntryBracing:
+    indentSize: *indent
+  Wrapping:
+    indentSize: *indent

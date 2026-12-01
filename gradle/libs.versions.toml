@@ -1,0 +1,13 @@
+[versions]
+# The release version of :service. Same role as `app` in finist-agent's catalog.
+app = "0.1.0"
+# Kotlin 2.3.0 and Ktor 3.6.0 are finist-agent's :api pins; the micrometer BOM is its one too.
+ktor = "3.6.0"
+micrometer = "1.17.0"
+hikari = "6.3.0"
+postgres = "42.7.7"
+flyway = "11.8.2"
+logback = "1.5.18"
+testballoon = "1.0.1-K2.3.0"
+kotest = "6.2.4"
+detekt = "2.0.0-alpha.2"

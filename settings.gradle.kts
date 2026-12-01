@@ -1,2 +1,10 @@
 rootProject.name = "scaling-labs"
-include("service")
+
+dependencyResolutionManagement {
+	repositories {
+		mavenCentral()
+	}
+}
+
+include(":service")
+include(":detekt-rules")
