@@ -18,7 +18,16 @@ data class DisputeRow(val id: Long, val consumerId: Long, val status: String, va
 /**
  * Outcome of a write that the `one_open_dispute` unique index can refuse.
  */
-enum class WriteResult { DONE, DUPLICATE_OPEN, NOT_FOUND }
+enum class WriteResult {
+    /** The write went through. */
+    DONE,
+
+    /** The unique index refused a second open dispute. */
+    DUPLICATE_OPEN,
+
+    /** No row had that id. */
+    NOT_FOUND,
+}
 
 /**
  * Reads the Lab 1 query and runs the writes that exercise the one-open-dispute index.
@@ -35,19 +44,21 @@ class DisputeRepository(private val database: Database) : DisputeStore {
     ): List<DisputeRow> =
         database.query { connection ->
             connection.prepareStatement(FIND_SQL).use { statement ->
-                statement.setLong(1, merchantId)
-                statement.setString(2, status)
-                statement.setTimestamp(3, Timestamp.from(from))
-                statement.setTimestamp(4, Timestamp.from(to))
+                val next = generateSequence(1) { it + 1 }.iterator()
+                statement.setLong(next.next(), merchantId)
+                statement.setString(next.next(), status)
+                statement.setTimestamp(next.next(), Timestamp.from(from))
+                statement.setTimestamp(next.next(), Timestamp.from(to))
                 statement.executeQuery().use { rows ->
                     buildList {
                         while (rows.next()) {
+                            val column = generateSequence(1) { it + 1 }.iterator()
                             add(
                                 DisputeRow(
-                                    rows.getLong(1),
-                                    rows.getLong(2),
-                                    rows.getString(3),
-                                    rows.getTimestamp(4).toInstant(),
+                                    id = rows.getLong(column.next()),
+                                    consumerId = rows.getLong(column.next()),
+                                    status = rows.getString(column.next()),
+                                    createdAt = rows.getTimestamp(column.next()).toInstant(),
                                 ),
                             )
                         }
@@ -59,9 +70,10 @@ class DisputeRepository(private val database: Database) : DisputeStore {
     override suspend fun open(transactionId: Long, consumerId: Long, merchantId: Long): WriteResult = guarded {
         database.query { connection ->
             connection.prepareStatement(OPEN_SQL).use { statement ->
-                statement.setLong(1, transactionId)
-                statement.setLong(2, consumerId)
-                statement.setLong(3, merchantId)
+                val next = generateSequence(1) { it + 1 }.iterator()
+                statement.setLong(next.next(), transactionId)
+                statement.setLong(next.next(), consumerId)
+                statement.setLong(next.next(), merchantId)
                 statement.executeUpdate()
             }
         }
@@ -87,6 +99,9 @@ class DisputeRepository(private val database: Database) : DisputeStore {
             if (e.sqlState == UNIQUE_VIOLATION) WriteResult.DUPLICATE_OPEN else throw e
         }
 
+    /**
+     * SQL text and the unique_violation SQLSTATE.
+     */
     private companion object {
         const val UNIQUE_VIOLATION = "23505"
         const val FIND_SQL = """
@@ -113,7 +128,13 @@ interface DisputeStore {
      */
     suspend fun findForMerchant(merchantId: Long, status: String, from: Instant, to: Instant): List<DisputeRow>
 
-    override suspend fun open(transactionId: Long, consumerId: Long, merchantId: Long): WriteResult
+    /**
+     * Inserts an OPEN dispute for a transaction; the unique index refuses a second open one.
+     */
+    suspend fun open(transactionId: Long, consumerId: Long, merchantId: Long): WriteResult
 
-    override suspend fun setStatus(id: Long, status: String): WriteResult
+    /**
+     * Sets a dispute's status; moving a closed row back to OPEN fails while another open one exists.
+     */
+    suspend fun setStatus(id: Long, status: String): WriteResult
 }
