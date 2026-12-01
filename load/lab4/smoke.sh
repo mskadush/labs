@@ -2,7 +2,8 @@
 # Lab 4 smoke on a small dataset (20k disputes), under 3 minutes. Run from the repo root after
 # `./gradlew :service:installDist`. Uses a separate compose project and tears everything down.
 set -euo pipefail
-C="sudo docker compose -p lab4smoke"
+DC="${DC:-sudo docker --config /home/debian/.docker compose}"
+C="$DC -p lab4smoke"
 PSQL="$C exec -T postgres psql -v ON_ERROR_STOP=1 -q -U app disputes"
 trap '[ -n "${SVC:-}" ] && kill $SVC 2>/dev/null; $C down -v' EXIT
 $C up -d postgres

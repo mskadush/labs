@@ -59,20 +59,20 @@ Deviations from the book:
 - `/disputes/search?mode=ilike` is the naive experiment; the default `fts` needs the `search` column.
 - `/merchants/search?threshold=0.2` sets `pg_trgm.similarity_threshold` for that request only.
 
-Run, after the Lab 0 steps (compose up, service, `load/seed.sql`). `P` is `sudo docker compose exec -T postgres psql -U app disputes`:
+Run, after the Lab 0 steps (compose up, service, `load/seed.sql`). `P` is `sudo docker --config /home/debian/.docker compose exec -T postgres psql -U app disputes`:
 
 ```
 $P < load/lab4/01-seed-text.sql          # random words in notes, 5000 merchants
 # 1. naive: Seq Scan, p95 in the hundreds of ms
-sudo docker compose --profile tools run --rm -e MODE=ilike k6 run -o experimental-prometheus-rw /scripts/lab4-search.js
+sudo docker --config /home/debian/.docker compose --profile tools run --rm -e MODE=ilike k6 run -o experimental-prometheus-rw /scripts/lab4-search.js
 # 2. write cost, BEFORE the index
 $P < load/lab4/hot.sql
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-update.js
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-update.js
 $P < load/lab4/hot.sql
 # 3. full text with GIN (column `search`, index d_search), then repeat the search and update runs
 $P < load/lab4/02-fts.sql
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-search.js
-sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-update.js
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-search.js
+sudo docker --config /home/debian/.docker compose --profile tools run --rm k6 run -o experimental-prometheus-rw /scripts/lab4-update.js
 $P < load/lab4/hot.sql                    # HOT share drops, update p95 rises
 # 4. typos
 $P < load/lab4/03-trgm.sql
