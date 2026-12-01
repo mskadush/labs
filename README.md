@@ -39,3 +39,20 @@ sudo docker compose --profile tools run --rm k6 run -o experimental-prometheus-r
 ```
 
 Lint: `./gradlew :service:detekt :service:detektMain`. Test: `./gradlew :service:test`. Done when Prometheus Targets (`/targets`) show `app` and `postgres` UP and the Grafana panels move during the k6 run.
+
+## Lab 3: testing SQL race conditions deterministically
+
+No compose services of its own: the tests start their own `postgres:17` (the image already local, never pulled).
+
+What is here:
+
+- `service/src/test/kotlin/labs/lab3/RaceToolkit.kt`: `Connection.pid()`, `Connection.tx()`, `awaitBlocked(observer, pid)`, `MutableClock`, and the suite fixture that starts postgres.
+- `RaceUnitTest.kt`: race 1 (break, fix A unique index with the blocked insert then 23505, fix B serializable with 40001), race 2 (lost update, `AND version = 3` fix), race 3 (cleanup vs upload confirmed, both orders), plus `GateHook` pausing `DisputeStore` between check and insert, and `POST /disputes` with an injected clock.
+- Service code in `labs.lab3`: `RaceHook` (no-op in production), `DisputeStore` (deliberate check-then-insert), `POST /disputes?transactionId=` (200 opened, 409 already open). Migration `V300__one_open_dispute.sql` creates `one_open_dispute`.
+- `load/lab3.js` and `ops/grafana/dashboards/lab3.json`.
+
+Translations from the book: Testcontainers is used directly (`org.testcontainers:testcontainers-postgresql`, as finist-agent does) inside a TestBalloon `testFixture`, not through Spring `@ServiceConnection`; Ryuk is off (`TESTCONTAINERS_RYUK_DISABLED`, its image is not local) and the fixture stops the container. To use the compose postgres instead of a container set `LAB3_JDBC_URL=jdbc:postgresql://localhost:5432/disputes` (plus `LAB3_DB_USER`, `LAB3_DB_PASSWORD`); the tests then truncate its tables and drop `one_open_dispute`. The test thread stays free by running blocking statements in `async(Dispatchers.IO)`. Not built: the optional isolationtester.
+
+Run: `./gradlew :service:test --tests 'labs.lab3.RaceUnitTest*'`.
+
+Load: with the service running and seeded, `sudo docker compose exec -T postgres psql -U app disputes -c "DROP INDEX one_open_dispute"`, then `sudo docker compose --profile tools run --rm k6 run /scripts/lab3.js`, then the count query from the book. Recreate the index (restart the service re-runs nothing; run the `CREATE UNIQUE INDEX` from `V300`) and run again: lock waits show in the "Locks held by mode" panel.

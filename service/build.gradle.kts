@@ -35,6 +35,8 @@ dependencies {
 	testImplementation("de.infix.testBalloon:testBalloon-framework-core:${libs.versions.testballoon.get()}")
 	testImplementation("io.kotest:kotest-assertions-core-jvm:${libs.versions.kotest.get()}")
 	testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
+	// Lab 3: a real postgres:17 for the race tests (the module and version finist-agent's Testcontainers use).
+	testImplementation("org.testcontainers:testcontainers-postgresql:${libs.versions.testcontainers.get()}")
 
 	// config/detekt/detekt.yml carries a `custom` ruleset and a `ktlint` block; without both plugins on the
 	// classpath detekt refuses the whole config rather than skipping those sections.
@@ -59,4 +61,6 @@ tasks.named("check") {
 
 tasks.withType<Test>().configureEach {
 	useJUnitPlatform()
+	// Ryuk's image is not available offline on this box; the fixture stops its container itself.
+	environment("TESTCONTAINERS_RYUK_DISABLED", "true")
 }
