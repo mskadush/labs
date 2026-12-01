@@ -69,7 +69,7 @@ class DisputeWriter(private val database: Database, private val onConflict: Bool
         val id = connection.prepareStatement(sql).use { statement ->
             statement.setLong(1, request.consumerId)
             statement.setObject(2, ref)
-            statement.setLong(3, request.transactionId)
+            statement.setLong(TRANSACTION_PARAM, request.transactionId)
             statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
         }
         if (id != null) {
@@ -94,9 +94,8 @@ class DisputeWriter(private val database: Database, private val onConflict: Bool
      * Picks up to [limit] random transactions for the load script.
      */
     suspend fun sample(limit: Int): List<SampleRow> = database.query { connection ->
-        connection.prepareStatement(
-            "SELECT consumer_id, id FROM transactions TABLESAMPLE BERNOULLI (5) LIMIT ?",
-        ).use { statement ->
+        val sql = "SELECT consumer_id, id FROM transactions TABLESAMPLE BERNOULLI (5) LIMIT ?"
+        connection.prepareStatement(sql).use { statement ->
             statement.setInt(1, limit)
             statement.executeQuery().use { rows ->
                 generateSequence { if (rows.next()) SampleRow(rows.getLong(1), rows.getLong(2)) else null }.toList()
@@ -104,9 +103,16 @@ class DisputeWriter(private val database: Database, private val onConflict: Bool
         }
     }
 
+    /**
+     * Rejection reasons and SQL constants.
+     */
     companion object {
+        /** Reason of a rejected duplicate. */
         const val ALREADY_OPEN = "already open"
+
+        /** Reason when the transaction row is missing. */
         const val UNKNOWN_TRANSACTION = "unknown transaction"
         private const val UNIQUE_VIOLATION = "23505"
+        private const val TRANSACTION_PARAM = 3
     }
 }

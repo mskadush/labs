@@ -26,6 +26,9 @@ data class IntakeConfig(
     val redisPort: Int,
     val keyTtlSeconds: Long,
 ) {
+    /**
+     * Reads the section from the application config.
+     */
     companion object {
         /**
          * Reads the `lab6` section; a missing key fails startup.

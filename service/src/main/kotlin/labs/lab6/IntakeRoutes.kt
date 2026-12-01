@@ -45,15 +45,14 @@ fun Route.intakeRoutes(intake: IntakeService, writer: DisputeWriter) {
         else call.respondJson(HttpStatusCode.OK, status)
     }
     get("/lab6/sample") {
-        val limit = call.request.queryParameters["n"]?.toIntOrNull()?.coerceIn(1, SAMPLE_MAX) ?: SAMPLE_DEFAULT
+        val requested = call.request.queryParameters["n"]?.toIntOrNull()
+        val limit = requested?.coerceIn(1, SAMPLE_MAX) ?: SAMPLE_DEFAULT
         call.respondText(json.encodeToString(writer.sample(limit)), ContentType.Application.Json)
     }
 }
 
-private suspend inline fun <reified T> ApplicationCall.respondJson(
-    status: HttpStatusCode,
-    body: T,
-) = respondText(json.encodeToString(body), ContentType.Application.Json, status)
+private suspend inline fun <reified T> ApplicationCall.respondJson(status: HttpStatusCode, body: T) =
+    respondText(json.encodeToString(body), ContentType.Application.Json, status)
 
 private const val SAMPLE_MAX = 100_000
 private const val SAMPLE_DEFAULT = 1_000

@@ -2,6 +2,7 @@ package labs.lab6
 
 import io.lettuce.core.RedisClient
 import io.lettuce.core.SetArgs
+import io.lettuce.core.api.StatefulRedisConnection
 import io.lettuce.core.api.sync.RedisCommands
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,7 @@ class IntakeStore(
     private val ttlSeconds: Long,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : AutoCloseable {
-    private val connection = client.connect()
+    private val connection: StatefulRedisConnection<String, String> = client.connect()
     private val redis: RedisCommands<String, String> get() = connection.sync()
 
     /**
@@ -34,12 +35,12 @@ class IntakeStore(
     /**
      * Marks [ref] PENDING.
      */
-    suspend fun pending(ref: UUID) = write(ref, IntakeStatus(PENDING))
+    suspend fun pending(ref: UUID): Unit = write(ref, IntakeStatus(PENDING))
 
     /**
      * Records the final outcome of [ref].
      */
-    suspend fun finish(ref: UUID, outcome: IntakeStatus) = write(ref, outcome)
+    suspend fun finish(ref: UUID, outcome: IntakeStatus): Unit = write(ref, outcome)
 
     /**
      * Reads the status of [ref]; null when unknown or expired.
@@ -49,7 +50,7 @@ class IntakeStore(
         fields["status"]?.let { IntakeStatus(it, fields["disputeId"]?.toLong(), fields["reason"]) }
     }
 
-    private suspend fun write(ref: UUID, value: IntakeStatus) = withContext(io) {
+    private suspend fun write(ref: UUID, value: IntakeStatus): Unit = withContext(io) {
         val key = "intake:$ref"
         val fields = buildMap {
             put("status", value.status)
@@ -65,9 +66,17 @@ class IntakeStore(
         client.shutdown()
     }
 
+    /**
+     * The status names stored in Redis.
+     */
     companion object {
+        /** Accepted, not yet processed. */
         const val PENDING = "PENDING"
+
+        /** A dispute row exists. */
         const val OPENED = "OPENED"
+
+        /** The request was refused. */
         const val REJECTED = "REJECTED"
     }
 }
