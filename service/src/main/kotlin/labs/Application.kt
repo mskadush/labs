@@ -7,6 +7,7 @@ import io.ktor.server.routing.routing
 import labs.config.DbConfig
 import labs.inbound.http.metricsRoute
 import labs.inbound.http.pingRoutes
+import labs.lab2.lab2Module
 import labs.outbound.persistence.Database
 
 /**
@@ -21,6 +22,7 @@ fun Application.module() {
     val registry = installMetrics()
     val database = Database.connect(DbConfig.from(environment.config), registry)
     monitor.subscribe(ApplicationStopped) { database.close() }
+    lab2Module(database, registry)
     routing {
         pingRoutes(database)
         metricsRoute(registry)

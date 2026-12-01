@@ -1,6 +1,7 @@
 // The labs' one Ktor service. Shaped after finist-agent's :mock-model build (detekt, TestBalloon, application).
 plugins {
 	kotlin("jvm")
+	kotlin("plugin.serialization")
 	application
 	id("dev.detekt") version "2.0.0-alpha.2"
 	id("de.infix.testBalloon") version "1.0.1-K2.3.0"
@@ -28,6 +29,10 @@ dependencies {
 	implementation("com.zaxxer:HikariCP:${libs.versions.hikari.get()}")
 	implementation("org.flywaydb:flyway-core:${libs.versions.flyway.get()}")
 	implementation("org.flywaydb:flyway-database-postgresql:${libs.versions.flyway.get()}")
+	// Lab 2: Lettuce talks to Redis directly, Caffeine is the in-process cache, kotlinx for the JSON bodies.
+	implementation("io.lettuce:lettuce-core:6.5.5.RELEASE")
+	implementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
+	implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 	runtimeOnly("org.postgresql:postgresql:${libs.versions.postgres.get()}")
 	runtimeOnly("ch.qos.logback:logback-classic:${libs.versions.logback.get()}")
 
