@@ -7,8 +7,9 @@ cleanup() { stop_service; dc --profile lab12f down -v; wipe_dir "$DATA/pgvector"
 trap cleanup EXIT
 
 wipe_dir "$DATA/pgvector" pgdata/PG_VERSION
-dc --profile lab12f up -d pgvector
+dc --profile lab12f up -d postgres pgvector
 vectors_ready() { dc exec -T pgvector psql -U app -d vectors -Atc "SELECT to_regclass('post_vectors')" | grep -q post_vectors; }
+until_ok 60 dc exec -T postgres pg_isready -U app -d disputes
 until_ok 120 vectors_ready
 start_service
 POSTS=20000 ops/lab12/seed-vectors.sh
