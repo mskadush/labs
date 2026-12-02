@@ -39,6 +39,8 @@ dependencies {
 	implementation("io.opentelemetry.instrumentation:opentelemetry-ktor-3.0:${libs.versions.otelInstrumentation.get()}")
 	implementation("io.opentelemetry.instrumentation:opentelemetry-jdbc:${libs.versions.otelInstrumentation.get()}")
 	runtimeOnly("io.opentelemetry.instrumentation:opentelemetry-logback-mdc-1.0:${libs.versions.otelInstrumentation.get()}")
+	// OTel logs export failures through JUL; the bridge routes them to Logback.
+	implementation("org.slf4j:jul-to-slf4j:2.0.17")
 	runtimeOnly("com.github.loki4j:loki-logback-appender:${libs.versions.loki4j.get()}")
 
 	// Kotest assertions only: TestBalloon is the engine.

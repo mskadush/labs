@@ -1,6 +1,7 @@
 package labs.lab12
 
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.opentelemetry.api.common.AttributeKey
@@ -15,6 +16,7 @@ import io.opentelemetry.sdk.resources.Resource
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.BatchSpanProcessor
 import io.opentelemetry.sdk.trace.samplers.Sampler
+import org.slf4j.bridge.SLF4JBridgeHandler
 import javax.sql.DataSource
 
 /**
@@ -36,6 +38,8 @@ class Telemetry(val sdk: OpenTelemetrySdk) {
          * Samples every request and exports to the OTLP/HTTP [endpoint].
          */
         fun create(endpoint: String): Telemetry {
+            SLF4JBridgeHandler.removeHandlersForRootLogger()
+            SLF4JBridgeHandler.install()
             val exporter = OtlpHttpSpanExporter.builder().setEndpoint(endpoint).build()
             val provider = SdkTracerProvider
                 .builder()
@@ -64,6 +68,7 @@ class Telemetry(val sdk: OpenTelemetrySdk) {
  */
 fun Application.installLab12(): Telemetry {
     val telemetry = Telemetry.create(environment.config.property("otel.endpoint").getString())
+    monitor.subscribe(ApplicationStopped) { telemetry.sdk.close() }
     install(KtorServerTelemetry) { setOpenTelemetry(telemetry.sdk) }
     install(StatusPages) { duplicateKeyMapping() }
     return telemetry
