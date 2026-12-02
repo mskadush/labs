@@ -31,6 +31,10 @@ dependencies {
 	implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:${libs.versions.serialization.get()}")
 	implementation("org.apache.kafka:kafka-clients:${libs.versions.kafka.get()}")
 
+	// Lab 12: Neo4j (12d) and ScyllaDB through the DataStax driver (12e); ClickHouse and pgvector need no new client.
+	implementation("org.neo4j.driver:neo4j-java-driver:${libs.versions.neo4jDriver.get()}")
+	implementation("com.datastax.oss:java-driver-core:${libs.versions.cassandraDriver.get()}")
+
 	implementation("com.zaxxer:HikariCP:${libs.versions.hikari.get()}")
 	implementation("org.flywaydb:flyway-core:${libs.versions.flyway.get()}")
 	implementation("org.flywaydb:flyway-database-postgresql:${libs.versions.flyway.get()}")
