@@ -3,3 +3,5 @@ build/
 .idea/
 *.iml
 .kotlin/
+load/samples/
+load/post-ids.json

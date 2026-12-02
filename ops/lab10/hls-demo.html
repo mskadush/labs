@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lab 10 HLS demo</title>
+<style>body{font:16px system-ui;margin:2rem;max-width:60rem}video{width:100%;background:#000}</style>
+<h1>Adaptive bitrate</h1>
+<p>Post id: <input id="post" size="40"> <button id="go">Play</button></p>
+<video id="v" controls muted></video>
+<p id="level">level: none</p>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script>
+document.getElementById('go').onclick = () => {
+  const url = `http://localhost:9000/media/${document.getElementById('post').value.trim()}/master.m3u8`;
+  const hls = new Hls();
+  hls.loadSource(url);
+  hls.attachMedia(document.getElementById('v'));
+  hls.on(Hls.Events.LEVEL_SWITCHED, (_, d) => {
+    const l = hls.levels[d.level];
+    document.getElementById('level').textContent = `level: ${l.height}p at ${l.bitrate} bit/s`;
+  });
+  document.getElementById('v').play();
+};
+</script>

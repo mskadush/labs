@@ -1,6 +1,7 @@
 // The labs' one Ktor service. Shaped after finist-agent's :mock-model build (detekt, TestBalloon, application).
 plugins {
 	kotlin("jvm")
+	kotlin("plugin.serialization")
 	application
 	id("dev.detekt") version "2.0.0-alpha.2"
 	id("de.infix.testBalloon") version "1.0.1-K2.3.0"
@@ -24,6 +25,11 @@ dependencies {
 	implementation("io.ktor:ktor-server-core:$ktorVersion")
 	implementation("io.ktor:ktor-server-metrics-micrometer:$ktorVersion")
 	implementation("io.micrometer:micrometer-registry-prometheus")
+
+	// Lab 10: S3 presigning and storage, JSON for the media routes.
+	implementation(platform("software.amazon.awssdk:bom:${libs.versions.awssdk.get()}"))
+	implementation("software.amazon.awssdk:s3")
+	implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:${libs.versions.serialization.get()}")
 
 	implementation("com.zaxxer:HikariCP:${libs.versions.hikari.get()}")
 	implementation("org.flywaydb:flyway-core:${libs.versions.flyway.get()}")
