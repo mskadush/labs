@@ -17,10 +17,7 @@ import java.time.Duration
  * @property driver the Bolt driver; it connects on first use.
  * @property io the dispatcher blocking driver calls run on.
  */
-class Neo4jGraph(
-    private val driver: Driver,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
-) : AutoCloseable {
+class Neo4jGraph(private val driver: Driver, private val io: CoroutineDispatcher = Dispatchers.IO) : AutoCloseable {
 
     /**
      * Counts distinct people reachable within [hops] follows that [userId] does not follow directly.

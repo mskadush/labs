@@ -43,10 +43,7 @@ private const val SELECT_AUTHOR = "SELECT posted_at, post_id FROM feed.author_po
  * @property config supplies the contact point and datacenter.
  * @property io the dispatcher the blocking connect runs on.
  */
-class ScyllaFeed(
-    private val config: Lab12Config,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
-) : AutoCloseable {
+class ScyllaFeed(private val config: Lab12Config, private val io: CoroutineDispatcher = Dispatchers.IO) : AutoCloseable {
     private val mutex = Mutex()
     private var open: CqlSession? = null
 
