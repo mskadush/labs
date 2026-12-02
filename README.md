@@ -53,7 +53,7 @@ Profile `lab12` adds Loki and Tempo. Grafana gets Loki and Tempo data sources ne
 | `management.otlp.tracing.endpoint` | `otel.endpoint` in `application.conf`, OTLP/HTTP to Tempo |
 | Boot tracing of requests | `opentelemetry-ktor-3.0` server plugin (`KtorServerTelemetry`) |
 | JDBC spans | `opentelemetry-jdbc` wraps the Hikari data source (`Database.connect(..., wrap)`) |
-| trace ID in the log pattern | `opentelemetry-logback-mdc-1.0` puts `trace_id` in the MDC; it is in the console pattern and the Loki JSON |
+| trace ID in the log pattern | `opentelemetry-logback-mdc-1.0` puts `trace_id` in the MDC; it is in the console pattern, and in the Loki JSON as `mdc_trace_id` |
 | Grafana links logs to traces | Loki `derivedFields` (trace_id to Tempo) and Tempo `tracesToLogsV2` (back to Loki) |
 
 OTel 1.65.0 and instrumentation 2.31.0-alpha are finist-agent's pins. Images are the mirror tags, not the book's: Loki 3.3.2 (book 3.2.1) and Tempo 2.7.1 (book 2.6.1), `pull_policy: never`. They may not be pulled to this box yet.
@@ -72,4 +72,5 @@ curl localhost:8080/lab12/disputes?merchant_id=7; curl -i localhost:8080/lab12/d
 
 - Grafana (13000), Explore, Loki: `{app="service"} | json | level="ERROR"`, then `sum by (instance) (count_over_time({app="service"} |= "DuplicateKey" [1m]))` under load.
 - Break it: add `dispute_id` to the label pattern in `logback.xml`; watch `loki_ingester_memory_streams` (Loki `/metrics`) grow. Ids belong in the line.
-- Traces: seed with `load/seed.sql`, drop the Lab 1 index if present, call `/lab12/disputes`, open the trace in Tempo: the JDBC span is nearly the whole request. Click the log line's `trace_id` to jump to it.
+- Traces: seed with `load/seed.sql`, drop the Lab 1 index if present, call `/lab12/disputes`, open the trace in Tempo: the JDBC span is nearly the whole request. Click the log line's `mdc_trace_id` to jump to it; in LogQL use `{app="service"} | json | mdc_trace_id!=""`.
+- Tempo's untagged search (`/api/search?limit=5`) needs about 20 s after a request before it returns traces.
