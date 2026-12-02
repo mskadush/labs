@@ -20,11 +20,15 @@ fun main(args: Array<String>) = EngineMain.main(args)
  */
 fun Application.module() {
     val registry = installMetrics()
+    val healthFail = environment.config
+        .property("lab14.healthFail")
+        .getString()
+        .toBoolean()
     val database = Database.connect(DbConfig.from(environment.config), registry)
     monitor.subscribe(ApplicationStopped) { database.close() }
     routing {
         pingRoutes(database)
         metricsRoute(registry)
-        healthRoutes(environment.config.property("lab14.healthFail").getString().toBoolean())
+        healthRoutes(healthFail)
     }
 }
