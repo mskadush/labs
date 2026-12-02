@@ -17,6 +17,8 @@ ORD=$(pg_sql "SELECT followee_id FROM follows GROUP BY 1 HAVING count(*) BETWEEN
 CF=$(pg_sql "SELECT follower_id FROM follows WHERE followee_id = $CELEB LIMIT 1")
 OF=$(pg_sql "SELECT follower_id FROM follows WHERE followee_id = $ORD LIMIT 1")
 check "celebrity set not empty" test "$(curl -fs -X POST 'localhost:8080/lab12/e/celebrities/refresh?threshold=2000' | jget celebrities)" -ge 1
+# Warm-up: the first call opens the session and creates the schema, which would swamp the timing.
+curl -fs -X POST "localhost:8080/lab12/e/post/$ORD?mode=fanout&maxRows=1" >/dev/null
 R=$(curl -fs -X POST "localhost:8080/lab12/e/post/$ORD?mode=fanout")
 check "ordinary author fans out ($R)" test "$(echo "$R" | jget rows)" -gt 0
 check "follower sees the post" bash -c "curl -fs 'localhost:8080/lab12/e/feed/$OF?mode=fanout' | grep -q '\"authorId\":$ORD'"

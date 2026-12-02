@@ -54,3 +54,22 @@ check() {
 
 metric_present() { curl -fs localhost:8080/metrics | grep -q "^$1"; }
 pg_sql() { dc exec -T postgres psql -U app -d disputes -At -c "$1"; }
+
+# dump_c: evidence for a failed 12c smoke; the trap runs it before `down -v` removes the containers.
+dump_c() {
+  echo "=== counts"; curl -s localhost:8080/lab12/c/counts || true; echo
+  echo "=== connector"; curl -s localhost:18083/connectors/pg-disputes/status || true; echo
+  echo "=== topics"; dc exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --list || true
+  echo "=== topic offsets"; dc exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:19092 --topic lab.public.disputes || true
+  echo "=== clickhouse tables"; curl -s localhost:18123/ --data-binary 'SHOW TABLES' || true
+  echo "=== clickhouse kafka consumers"
+  curl -s localhost:18123/ --data-binary 'SELECT table, assignments.topic, assignments.current_offset, last_exception FROM system.kafka_consumers FORMAT Vertical' || true
+  echo "=== logs"; dc logs --tail 50 connect clickhouse || true
+  echo "=== service log"; tail -30 "$SVC_LOG" || true
+}
+
+# topic_rows: total messages across the partitions of the Debezium topic (0 when it does not exist yet).
+topic_rows() {
+  dc exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:19092 --topic lab.public.disputes 2>/dev/null |
+    awk -F: '{n += $3} END {print n + 0}'
+}
