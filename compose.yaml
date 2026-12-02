@@ -38,3 +38,17 @@ services:
     volumes: ["./load:/scripts:ro"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     environment: { K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" }
+  loki:
+    image: grafana/loki:3.3.2   # mirror tag; the book pins 3.2.1
+    pull_policy: never
+    profiles: [lab12]
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes: ["./ops/loki/loki.yaml:/etc/loki/loki.yaml:ro"]
+    ports: ["13100:3100"]   # host port remapped: 3100 is taken on this box
+  tempo:
+    image: grafana/tempo:2.7.1   # mirror tag; the book pins 2.6.1
+    pull_policy: never
+    profiles: [lab12]
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes: ["./ops/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro"]
+    ports: ["13200:3200", "14318:4318"]   # 3200 taken on this box; 4318 remapped to match the app config

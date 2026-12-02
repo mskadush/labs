@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import labs.config.DbConfig
 import org.flywaydb.core.Flyway
 import java.sql.Connection
+import javax.sql.DataSource
 
 /**
  * A Hikari pool with plain JDBC, run off the request thread.
@@ -18,14 +19,18 @@ import java.sql.Connection
  *
  * @property pool the connection pool.
  * @property io the dispatcher blocking JDBC calls run on.
+ * @property source where connections come from; the pool, or a wrapper of it that adds JDBC spans.
  */
-class Database(private val pool: HikariDataSource, private val io: CoroutineDispatcher = Dispatchers.IO) :
-    AutoCloseable {
+class Database(
+    private val pool: HikariDataSource,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val source: DataSource = pool,
+) : AutoCloseable {
 
     /**
      * Runs [block] on a pooled connection, on the IO dispatcher.
      */
-    suspend fun <T> query(block: (Connection) -> T): T = withContext(io) { pool.connection.use(block) }
+    suspend fun <T> query(block: (Connection) -> T): T = withContext(io) { source.connection.use(block) }
 
     override fun close() = pool.close()
 
@@ -36,7 +41,7 @@ class Database(private val pool: HikariDataSource, private val io: CoroutineDisp
         /**
          * Opens the pool, runs the Flyway migrations and returns the database.
          */
-        fun connect(config: DbConfig, registry: MeterRegistry): Database {
+        fun connect(config: DbConfig, registry: MeterRegistry, wrap: (DataSource) -> DataSource = { it }): Database {
             val pool = HikariDataSource(
                 HikariConfig().apply {
                     jdbcUrl = config.url
@@ -51,7 +56,7 @@ class Database(private val pool: HikariDataSource, private val io: CoroutineDisp
                 .dataSource(pool)
                 .load()
                 .migrate()
-            return Database(pool)
+            return Database(pool, source = wrap(pool))
         }
     }
 }

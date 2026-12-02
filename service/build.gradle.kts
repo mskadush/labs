@@ -31,6 +31,16 @@ dependencies {
 	runtimeOnly("org.postgresql:postgresql:${libs.versions.postgres.get()}")
 	runtimeOnly("ch.qos.logback:logback-classic:${libs.versions.logback.get()}")
 
+	// Lab 12: logs to Loki, traces to Tempo. The OTel BOM keeps api, sdk and the instrumentation on one release.
+	implementation("io.ktor:ktor-server-status-pages:$ktorVersion")
+	implementation(platform("io.opentelemetry:opentelemetry-bom:${libs.versions.otel.get()}"))
+	implementation("io.opentelemetry:opentelemetry-sdk")
+	implementation("io.opentelemetry:opentelemetry-exporter-otlp")
+	implementation("io.opentelemetry.instrumentation:opentelemetry-ktor-3.0:${libs.versions.otelInstrumentation.get()}")
+	implementation("io.opentelemetry.instrumentation:opentelemetry-jdbc:${libs.versions.otelInstrumentation.get()}")
+	runtimeOnly("io.opentelemetry.instrumentation:opentelemetry-logback-mdc-1.0:${libs.versions.otelInstrumentation.get()}")
+	runtimeOnly("com.github.loki4j:loki-logback-appender:${libs.versions.loki4j.get()}")
+
 	// Kotest assertions only: TestBalloon is the engine.
 	testImplementation("de.infix.testBalloon:testBalloon-framework-core:${libs.versions.testballoon.get()}")
 	testImplementation("io.kotest:kotest-assertions-core-jvm:${libs.versions.kotest.get()}")

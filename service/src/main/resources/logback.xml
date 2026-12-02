@@ -1,7 +1,22 @@
 <configuration>
   <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-    <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{20} - %msg%n</pattern></encoder>
+    <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{20} trace=%X{trace_id} - %msg%n</pattern></encoder>
+  </appender>
+  <!-- Pushes straight to Loki (host port 13100 on this box). Labels stay few: ids go in the line. -->
+  <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
+    <http><url>http://localhost:13100/loki/api/v1/push</url></http>
+    <format>
+      <label>
+        <pattern>app=service,instance=${PORT:-8080}</pattern>
+      </label>
+      <message class="com.github.loki4j.logback.JsonLayout"/>
+    </format>
+  </appender>
+  <!-- Copies the current span's trace_id and span_id into the MDC for both appenders. -->
+  <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.mdc.v1_0.OpenTelemetryAppender">
+    <appender-ref ref="STDOUT"/>
+    <appender-ref ref="LOKI"/>
   </appender>
   <!-- WARN and ERROR only, as in finist-agent's CONVENTIONS.md 7 -->
-  <root level="WARN"><appender-ref ref="STDOUT"/></root>
+  <root level="WARN"><appender-ref ref="OTEL"/></root>
 </configuration>
