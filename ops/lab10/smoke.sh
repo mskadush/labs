@@ -14,6 +14,8 @@ APP_PID=""
 pg() { local db=$1; shift; (cd "$ROOT" && $DC exec -T postgres psql -v ON_ERROR_STOP=1 -U app -d "$db" -qtAX "$@"); }
 expect() { [ "$2" = "$3" ] || { echo "FAIL $1: got '$2', want '$3'"; exit 1; }; echo "ok   $1"; }
 cleanup() {
+  local rc=$?
+  [ "$rc" -ne 0 ] && [ -f "$TMP/service.log" ] && { echo "== service.log (tail)"; tail -60 "$TMP/service.log"; }
   [ -n "$APP_PID" ] && kill "$APP_PID" 2>/dev/null || true
   pg postgres -c "DROP DATABASE IF EXISTS $SQL_DB" -c "DROP DATABASE IF EXISTS $APP_DB" >/dev/null 2>&1 || true
   rm -rf "$TMP"
@@ -97,8 +99,15 @@ case "$(echo "$created" | jq -r .uploadUrl)" in
 esac
 expect "new post is PENDING" "$(curl -sf "localhost:$PORT/posts/$id" | jq -r .status)" PENDING
 event=$(jq -nc --arg k "uploads/$id" '{EventName:"s3:ObjectCreated:Put",Records:[{s3:{bucket:{name:"media"},object:{key:$k}}}]}')
-curl -sf -X POST "localhost:$PORT/hooks/s3" -d "$event" >/dev/null
-curl -sf -X POST "localhost:$PORT/hooks/s3" -d "$event" >/dev/null
+hook() {
+  local code
+  code=$(curl -s -o "$TMP/hook.out" -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+    -d "$event" "localhost:$PORT/hooks/s3")
+  [ "$code" = 200 ] || { echo "FAIL $1 webhook: HTTP $code: $(cat "$TMP/hook.out")"; exit 1; }
+  echo "ok   $1 webhook answered 200"
+}
+hook first
+hook duplicate
 expect "webhook queued exactly one job" "$(pg $APP_DB -c "SELECT count(*) FROM media_jobs")" 1
 for _ in $(seq 90); do
   [ "$(pg $APP_DB -c "SELECT status FROM media_jobs")" = FAILED ] && break; sleep 1
