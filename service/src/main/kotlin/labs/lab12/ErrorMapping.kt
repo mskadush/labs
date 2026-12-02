@@ -9,6 +9,8 @@ private val log = LoggerFactory.getLogger("labs.lab12.ErrorMapping")
 
 /**
  * Raised when a dispute id already exists.
+ *
+ * @property disputeId the id that clashed.
  */
 class DuplicateKeyException(val disputeId: Long) : Exception("DuplicateKey: dispute already exists")
 
