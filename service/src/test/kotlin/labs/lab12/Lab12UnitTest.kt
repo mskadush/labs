@@ -56,7 +56,8 @@ val Lab12UnitTest by testSuite {
 
     test("a ClickHouse error reply is rejected") {
         val engine = MockEngine { respond("Code: 60", HttpStatusCode.NotFound) }
-        val rejected = runCatching { runBlocking { ClickHouseClient(HttpClient(engine), "http://ch", "u", "p").scalar("x") } }
+        val client = ClickHouseClient(HttpClient(engine), "http://ch", "u", "p")
+        val rejected = runCatching { runBlocking { client.scalar("x") } }
         (rejected.exceptionOrNull() is ClickHouseRejectedException) shouldBe true
     }
 

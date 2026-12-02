@@ -33,6 +33,7 @@ fun Application.lab12(database: Database, registry: MeterRegistry) {
     val scylla = ScyllaFeed(config)
     val vectors = VectorStore.open(config)
     val followers = Followers(database)
+    val clickhouse = ClickHouseClient(http, config.clickhouseUrl, config.clickhouseUser, config.clickhousePassword)
     lab12Errors()
     monitor.subscribe(ApplicationStopped) {
         http.close()
@@ -41,7 +42,7 @@ fun Application.lab12(database: Database, registry: MeterRegistry) {
         vectors.close()
     }
     routing {
-        analyticsRoutes(database, ClickHouseClient(http, config.clickhouseUrl, config.clickhouseUser, config.clickhousePassword), metrics)
+        analyticsRoutes(database, clickhouse, metrics)
         graphRoutes(PgGraph(database), neo4j, metrics)
         feedRoutes(FeedService(followers, scylla, registry), followers)
         vectorRoutes(vectors, metrics)
