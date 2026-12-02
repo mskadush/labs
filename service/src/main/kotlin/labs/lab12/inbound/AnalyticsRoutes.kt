@@ -8,6 +8,7 @@ import labs.lab12.outbound.ClickHouseClient
 import labs.lab12.outbound.Lab12Metrics
 import labs.lab12.outbound.scalarLong
 import labs.outbound.persistence.Database
+import java.util.Locale
 
 private const val PG_MONTHLY = "SELECT count(*) FROM (SELECT merchant_id, date_trunc('month', created_at) AS month, " +
     "count(*) FROM disputes GROUP BY 1, 2) t"
@@ -26,9 +27,11 @@ fun Route.analyticsRoutes(database: Database, clickhouse: ClickHouseClient, metr
         val final = call.request.queryParameters["final"] != "false"
         val timed = when (store) {
             "pg" -> metrics.timed("c", "pg") { database.scalarLong(PG_MONTHLY) }
+
             "ch" -> metrics.timed("c", if (final) "ch-final" else "ch") {
-                clickhouse.scalar(CH_MONTHLY.format(if (final) "FINAL" else ""))
+                clickhouse.scalar(CH_MONTHLY.format(Locale.ROOT, if (final) "FINAL" else ""))
             }
+
             else -> return@get call.respondBad("store must be pg or ch")
         }
         call.respondJson(

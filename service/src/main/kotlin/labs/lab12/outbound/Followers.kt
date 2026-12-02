@@ -3,6 +3,7 @@ package labs.lab12.outbound
 import labs.outbound.persistence.Database
 import java.sql.ResultSet
 
+private const val PARAM_LIMIT = 3
 private const val PAGE = "SELECT follower_id FROM follows WHERE followee_id = ? AND follower_id > ? " +
     "ORDER BY follower_id LIMIT ?"
 private const val IS_CELEBRITY = "SELECT count(*) FROM celebrities WHERE user_id = ?"
@@ -25,7 +26,7 @@ class Followers(private val database: Database) {
         connection.prepareStatement(PAGE).use { statement ->
             statement.setLong(1, authorId)
             statement.setLong(2, after)
-            statement.setInt(3, size)
+            statement.setInt(PARAM_LIMIT, size)
             statement.executeQuery().use { rows -> ids(rows) }
         }
     }

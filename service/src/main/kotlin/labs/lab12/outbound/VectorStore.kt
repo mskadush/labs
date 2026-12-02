@@ -6,6 +6,7 @@ import labs.lab12.config.Lab12Config
 import labs.outbound.persistence.Database
 
 private const val POOL_SIZE = 4
+private const val PARAM_LIMIT = 3
 private const val NO_RETRY = -1L
 
 private const val NEAREST = "SELECT post_id FROM post_vectors WHERE post_id <> ? " +
@@ -13,26 +14,37 @@ private const val NEAREST = "SELECT post_id FROM post_vectors WHERE post_id <> ?
 
 /**
  * How a nearest-neighbour query is answered.
+ *
+ * @property indexSql the statement that builds this mode's index; null for exact.
  */
 enum class VectorMode(val indexSql: String?) {
-    /** Sequential scan: exact, the recall reference. */
+    /**
+     * Sequential scan: exact, the recall reference.
+     */
     EXACT(null),
 
-    /** IVFFlat index. */
+    /**
+     * IVFFlat index.
+     */
     IVFFLAT(
         "CREATE INDEX post_vectors_ivfflat ON post_vectors " +
             "USING ivfflat (embedding vector_cosine_ops) WITH (lists = 1000)",
     ),
 
-    /** HNSW index. */
+    /**
+     * HNSW index.
+     */
     HNSW("CREATE INDEX post_vectors_hnsw ON post_vectors USING hnsw (embedding vector_cosine_ops)"),
 }
 
 /**
  * Share of the exact top-k that the approximate answer also returns.
  */
-fun recall(exact: List<Long>, approx: List<Long>): Double =
-    if (exact.isEmpty()) 1.0 else approx.toSet().intersect(exact.toSet()).size.toDouble() / exact.size
+fun recall(exact: List<Long>, approx: List<Long>): Double {
+    if (exact.isEmpty()) return 1.0
+    val shared = approx.toSet().intersect(exact.toSet())
+    return shared.size.toDouble() / exact.size
+}
 
 /**
  * pgvector queries and index builds on the vector database.
@@ -70,7 +82,7 @@ class VectorStore(private val database: Database) : AutoCloseable {
             val ids = connection.prepareStatement(NEAREST).use { statement ->
                 statement.setLong(1, queryPost)
                 statement.setLong(2, queryPost)
-                statement.setInt(3, k)
+                statement.setInt(PARAM_LIMIT, k)
                 statement.executeQuery().use { rows ->
                     generateSequence { if (rows.next()) rows.getLong(1) else null }.toList()
                 }

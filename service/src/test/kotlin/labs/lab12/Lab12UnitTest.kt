@@ -64,6 +64,8 @@ val Lab12UnitTest by testSuite {
         val registry = SimpleMeterRegistry()
         val result = runBlocking { Lab12Metrics(registry).timed("c", "pg") { 5 } }
         result.value shouldBe 5
-        registry.find("lab12.query").tag("lab", "c").tag("variant", "pg").timer()?.count() shouldBe 1L
+        val search = registry.find("lab12.query").tag("lab", "c").tag("variant", "pg")
+        val timer = search.timer()
+        timer?.count() shouldBe 1L
     }
 }

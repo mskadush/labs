@@ -9,8 +9,7 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Sends [body] as JSON.
  */
-suspend fun ApplicationCall.respondJson(body: JsonObject) =
-    respondText(body.toString(), ContentType.Application.Json)
+suspend fun ApplicationCall.respondJson(body: JsonObject) = respondText(body.toString(), ContentType.Application.Json)
 
 /**
  * Sends a 400 naming the bad parameter.

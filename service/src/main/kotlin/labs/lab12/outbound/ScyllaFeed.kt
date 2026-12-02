@@ -4,6 +4,7 @@ import com.datastax.oss.driver.api.core.CqlSession
 import com.datastax.oss.driver.api.core.cql.BoundStatement
 import com.datastax.oss.driver.api.core.cql.Row
 import com.datastax.oss.driver.api.core.cql.SimpleStatement
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.future.await
@@ -40,8 +41,12 @@ private const val SELECT_AUTHOR = "SELECT posted_at, post_id FROM feed.author_po
  * The session opens on first use, so the service starts without Scylla running.
  *
  * @property config supplies the contact point and datacenter.
+ * @property io the dispatcher the blocking connect runs on.
  */
-class ScyllaFeed(private val config: Lab12Config) : AutoCloseable {
+class ScyllaFeed(
+    private val config: Lab12Config,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : AutoCloseable {
     private val mutex = Mutex()
     private var open: CqlSession? = null
 
@@ -86,19 +91,20 @@ class ScyllaFeed(private val config: Lab12Config) : AutoCloseable {
         val session = session()
         val select = session.prepareAsync(SimpleStatement.newInstance(cql)).await()
         val bound: BoundStatement = select.bind(key, limit)
-        return session.executeAsync(bound).await().currentPage().map(map)
+        val result = session.executeAsync(bound).await()
+        return result.currentPage().map(map)
     }
 
     private fun Row.uuid(index: Int): UUID = checkNotNull(getUuid(index))
 
     private suspend fun session(): CqlSession = mutex.withLock { open ?: connect().also { open = it } }
 
-    private suspend fun connect(): CqlSession = withContext(Dispatchers.IO) {
+    private suspend fun connect(): CqlSession = withContext(io) {
         val (host, port) = config.scyllaContact.split(":")
-        val session = CqlSession.builder()
-            .addContactPoint(InetSocketAddress(host, port.toInt()))
-            .withLocalDatacenter(config.scyllaDatacenter)
-            .build()
+        val builder = CqlSession.builder()
+        builder.addContactPoint(InetSocketAddress(host, port.toInt()))
+        builder.withLocalDatacenter(config.scyllaDatacenter)
+        val session = builder.build()
         SCHEMA.forEach { session.execute(it) }
         session
     }

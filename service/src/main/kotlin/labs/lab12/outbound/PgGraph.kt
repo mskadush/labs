@@ -2,6 +2,8 @@ package labs.lab12.outbound
 
 import labs.outbound.persistence.Database
 
+private const val PARAM_EXCLUDE_SELF = 3
+private const val PARAM_EXCLUDE_DIRECT = 4
 private const val FOLLOWING = "SELECT followee_id FROM follows WHERE follower_id = ? ORDER BY followee_id LIMIT ?"
 
 private const val REACH = """
@@ -42,8 +44,8 @@ class PgGraph(private val database: Database) {
             statement.queryTimeout = timeoutSeconds
             statement.setLong(1, userId)
             statement.setInt(2, hops)
-            statement.setLong(3, userId)
-            statement.setLong(4, userId)
+            statement.setLong(PARAM_EXCLUDE_SELF, userId)
+            statement.setLong(PARAM_EXCLUDE_DIRECT, userId)
             statement.executeQuery().use { rows ->
                 rows.next()
                 rows.getLong(1)

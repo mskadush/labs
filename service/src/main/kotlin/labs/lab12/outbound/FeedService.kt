@@ -12,10 +12,14 @@ private const val PAGE_SIZE = 5000
  * How a post reaches readers.
  */
 enum class FeedMode {
-    /** Every post is written to every follower's timeline. */
+    /**
+     * Every post is written to every follower's timeline.
+     */
     FANOUT,
 
-    /** Celebrity posts are stored once and merged in at read time. */
+    /**
+     * Celebrity posts are stored once and merged in at read time.
+     */
     HYBRID,
 }
 

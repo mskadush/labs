@@ -26,12 +26,9 @@ class Lab12Metrics(private val registry: MeterRegistry) {
         val start = System.nanoTime()
         val value = block()
         val elapsed = System.nanoTime() - start
-        Timer.builder("lab12.query")
-            .tag("lab", lab)
-            .tag("variant", variant)
-            .publishPercentileHistogram()
-            .register(registry)
-            .record(elapsed, TimeUnit.NANOSECONDS)
+        val builder = Timer.builder("lab12.query").tag("lab", lab).tag("variant", variant)
+        val timer = builder.publishPercentileHistogram().register(registry)
+        timer.record(elapsed, TimeUnit.NANOSECONDS)
         return Timed(value, TimeUnit.NANOSECONDS.toMillis(elapsed))
     }
 }
