@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: prometheus }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: prometheus }
+rules:
+  - { apiGroups: [""], resources: [nodes, nodes/metrics, nodes/proxy, services, endpoints, pods], verbs: [get, list, watch] }
+  - { nonResourceURLs: [/metrics, /metrics/cadvisor], verbs: [get] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: prometheus }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: prometheus }
+subjects: [{ kind: ServiceAccount, name: prometheus, namespace: default }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: prometheus }
+data:
+  prometheus.yml: |
+    global: { scrape_interval: 5s }
+    scrape_configs:
+      - job_name: web
+        metrics_path: /metrics
+        kubernetes_sd_configs: [{ role: endpoints, namespaces: { names: [default] } }]
+        relabel_configs:
+          - { source_labels: [__meta_kubernetes_service_name], regex: web, action: keep }
+          - { source_labels: [__meta_kubernetes_pod_name], target_label: instance }
+      - job_name: cadvisor            # the kubelet's built-in cAdvisor, labelled with pod and container
+        metrics_path: /metrics/cadvisor
+        scheme: https
+        tls_config: { insecure_skip_verify: true }
+        authorization: { credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token }
+        kubernetes_sd_configs: [{ role: node }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: prometheus, labels: { app: prometheus } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: prometheus } }
+  template:
+    metadata: { labels: { app: prometheus } }
+    spec:
+      serviceAccountName: prometheus
+      nodeSelector: { role: data }
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.55.1
+          args: ["--config.file=/etc/prometheus/prometheus.yml", "--web.enable-remote-write-receiver"]
+          ports: [{ containerPort: 9090, hostPort: 9090 }]   # hostPort: Lima forwards it, k6 on the VM writes to it
+          volumeMounts: [{ name: config, mountPath: /etc/prometheus }]
+      volumes: [{ name: config, configMap: { name: prometheus } }]

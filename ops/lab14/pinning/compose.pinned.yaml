@@ -1,0 +1,11 @@
+# Experiment 8: cpuset. Victim web, victim Postgres and the aggressor each get their own physical cores
+# (both hyperthreads of each core, from plan.sh / `lscpu -e`).
+x-pin: &pin
+  cpuset: "${AGGR_CPUS:?run plan.sh and export its output}"
+services:
+  web: { cpuset: "${WEB_CPUS:?run plan.sh}" }
+  postgres: { cpuset: "${DB_CPUS:?run plan.sh}" }
+  stress-cpu: *pin
+  stress-cache: *pin
+  stress-mem: *pin
+  stress-disk: *pin

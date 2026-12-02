@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web, labels: { app: web } }
+spec:
+  replicas: 3
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata: { labels: { app: web } }
+    spec:
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: web } } }
+      containers:
+        - name: web
+          image: lab14-web:1
+          imagePullPolicy: Never      # loaded into k3s containerd by scripts/load-image.sh
+          env:
+            - { name: DB_URL, value: "jdbc:postgresql://postgres:5432/disputes" }
+            - { name: DB_PASSWORD, value: app }
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /actuator/health, port: 8080 }, periodSeconds: 5, initialDelaySeconds: 15, timeoutSeconds: 2 }
+          resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { cpu: 250m, memory: 512Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: web, labels: { app: web } }
+spec:
+  selector: { app: web }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+# k3s ships Traefik: this puts the service on the node's port 80.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: web }
+spec:
+  rules:
+    - http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: web, port: { number: 8080 } } } }

@@ -7,6 +7,7 @@ import io.ktor.server.routing.routing
 import labs.config.DbConfig
 import labs.inbound.http.metricsRoute
 import labs.inbound.http.pingRoutes
+import labs.lab14.healthRoutes
 import labs.outbound.persistence.Database
 
 /**
@@ -24,5 +25,6 @@ fun Application.module() {
     routing {
         pingRoutes(database)
         metricsRoute(registry)
+        healthRoutes(environment.config.property("lab14.healthFail").getString().toBoolean())
     }
 }

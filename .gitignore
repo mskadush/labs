@@ -3,3 +3,4 @@ build/
 .idea/
 *.iml
 .kotlin/
+ops/lab14/pinning/results.csv

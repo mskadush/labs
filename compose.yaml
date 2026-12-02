@@ -25,6 +25,7 @@ services:
   grafana:
     image: grafana/grafana:11.3.1
     pull_policy: never
+    extra_hosts: ["host.docker.internal:host-gateway"]   # Lab 14: reach the Lima-forwarded VM Prometheus servers
     environment: { GF_AUTH_ANONYMOUS_ENABLED: "true", GF_AUTH_ANONYMOUS_ORG_ROLE: Admin }
     volumes:
       - ./ops/grafana/datasources:/etc/grafana/provisioning/datasources:ro

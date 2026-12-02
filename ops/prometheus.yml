@@ -5,3 +5,6 @@ scrape_configs:
     static_configs: [{ targets: ["host.docker.internal:8080"] }]
   - job_name: postgres
     static_configs: [{ targets: ["postgres-exporter:9187"] }]
+  # Lab 14: cAdvisor from the homelab pinning compose (ops/lab14/pinning), published on 8081.
+  - job_name: lab14-cadvisor
+    static_configs: [{ targets: ["host.docker.internal:8081"] }]

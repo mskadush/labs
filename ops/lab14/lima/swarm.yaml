@@ -1,0 +1,15 @@
+# Lab 14 VM for swarm. Create: limactl create --name=swarm ops/lab14/lima/swarm.yaml && limactl start swarm
+# A second node for experiment 4: limactl create --name=swarm2 ops/lab14/lima/swarm.yaml  (then --set '.portForwards=[]' if the forward clashes)
+base: template://debian-12
+cpus: 4
+memory: 8GiB
+disk: 30GiB
+# user-v2 gives every VM a lima0 address the other VMs can reach (needed for the two-node experiment 4).
+networks:
+  - lima: user-v2
+# The in-VM Prometheus shows up on the Mac at localhost:19091, one port per orchestrator.
+portForwards:
+  - guestPort: 9090
+    hostPort: 19091
+# The repo is read inside the VM through Lima's default read-only mount of your home directory
+# (clone it under ~, or add a mounts: entry for wherever it lives).

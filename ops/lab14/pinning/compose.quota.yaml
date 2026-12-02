@@ -1,0 +1,8 @@
+# Experiment 7: CFS quota on the aggressor only (what Swarm's `limits: cpus` does). Victim stays unpinned.
+x-quota: &quota
+  cpus: "${AGGR_QUOTA:-1.5}"
+services:
+  stress-cpu: *quota
+  stress-cache: *quota
+  stress-mem: *quota
+  stress-disk: *quota

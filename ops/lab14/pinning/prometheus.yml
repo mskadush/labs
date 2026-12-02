@@ -1,0 +1,8 @@
+# Homelab Prometheus: the victim answers on the node's port 8080 whichever engine runs it.
+global: { scrape_interval: 5s }
+scrape_configs:
+  - job_name: web
+    metrics_path: /metrics
+    static_configs: [{ targets: ["host.docker.internal:8080"] }]
+  - job_name: cadvisor
+    static_configs: [{ targets: ["cadvisor:8080"] }]

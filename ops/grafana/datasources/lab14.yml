@@ -1,0 +1,6 @@
+# Lab 14: the Prometheus inside each orchestrator's VM, forwarded to the Mac by Lima (ops/lab14/lima/*.yaml).
+apiVersion: 1
+datasources:
+  - { name: Lab14 Swarm, uid: prom-swarm, type: prometheus, url: "http://host.docker.internal:19091" }
+  - { name: Lab14 Nomad, uid: prom-nomad, type: prometheus, url: "http://host.docker.internal:19092" }
+  - { name: Lab14 k3s, uid: prom-k3s, type: prometheus, url: "http://host.docker.internal:19093" }

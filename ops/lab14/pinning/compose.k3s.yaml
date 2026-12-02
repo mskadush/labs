@@ -1,0 +1,5 @@
+# Add when the victim runs on k3s: cAdvisor also reads k3s's containerd so pod containers get metrics.
+services:
+  cadvisor:
+    command: ["--containerd=/run/k3s/containerd/containerd.sock"]
+    volumes: ["/run/k3s/containerd/containerd.sock:/run/k3s/containerd/containerd.sock:ro"]
