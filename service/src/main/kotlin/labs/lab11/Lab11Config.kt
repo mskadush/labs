@@ -61,8 +61,9 @@ sealed interface StoreConfig {
          * Reads `lab11.engine`, then that engine's block; an unknown engine or a missing key fails startup.
          */
         fun from(config: ApplicationConfig): StoreConfig {
-            val engine = config.property("lab11.engine").getString().let { name ->
-                Engine.entries.firstOrNull { it.key == name } ?: error("lab11.engine: pg, mysql, crdb or mongo")
+            val name = config.property("lab11.engine").getString()
+            val engine = requireNotNull(Engine.entries.firstOrNull { it.key == name }) {
+                "lab11.engine: pg, mysql, crdb or mongo"
             }
             val block = config.config("lab11.${engine.key}")
             return when (engine) {

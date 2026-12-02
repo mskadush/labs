@@ -56,8 +56,8 @@ class JdbcDisputeRepository(private val database: Database, private val dialect:
         connection.prepareStatement(FIND_SQL).use { statement ->
             statement.setLong(1, merchantId)
             statement.setString(2, status)
-            statement.setTimestamp(3, Timestamp.from(from))
-            statement.setTimestamp(4, Timestamp.from(to))
+            statement.setTimestamp(THIRD, Timestamp.from(from))
+            statement.setTimestamp(FOURTH, Timestamp.from(to))
             statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.toRow()) } }
         }
     }
@@ -74,7 +74,7 @@ class JdbcDisputeRepository(private val database: Database, private val dialect:
             connection.prepareStatement(OPEN_SQL).use { statement ->
                 statement.setLong(1, transactionId)
                 statement.setLong(2, consumerId)
-                statement.setLong(3, merchantId)
+                statement.setLong(THIRD, merchantId)
                 statement.executeUpdate()
             }
         }
@@ -101,14 +101,16 @@ class JdbcDisputeRepository(private val database: Database, private val dialect:
     private fun java.sql.ResultSet.toRow() = DisputeRow(
         id = getLong(1),
         consumerId = getLong(2),
-        status = getString(3),
-        createdAt = getTimestamp(4).toInstant(),
+        status = getString(THIRD),
+        createdAt = getTimestamp(FOURTH).toInstant(),
     )
 
     /**
      * SQL text.
      */
     private companion object {
+        const val THIRD = 3
+        const val FOURTH = 4
         const val FIND_SQL = """
             SELECT id, consumer_id, status, created_at
             FROM disputes

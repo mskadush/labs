@@ -57,7 +57,8 @@ private suspend fun applySchema(database: Database, engine: Engine) {
     }.use { it.readBytes().decodeToString() }
     database.query { connection ->
         connection.createStatement().use { statement ->
-            script.split(";").map(String::trim).filter(String::isNotEmpty).forEach(statement::execute)
+            val statements = script.split(";").map(String::trim).filter(String::isNotEmpty)
+            statements.forEach(statement::execute)
         }
     }
 }

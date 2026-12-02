@@ -21,10 +21,6 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * The one-open rule is a unique partial index over the explicit boolean `open`; ids come from a counter seeded
  * with the highest imported id, which is right for one app instance.
- *
- * @property client the driver client, closed with the app.
- * @property disputes the `disputes` collection.
- * @property nextId the last id handed out.
  */
 class MongoDisputeRepository private constructor(
     private val client: MongoClient,
@@ -117,7 +113,8 @@ class MongoDisputeRepository private constructor(
                     .partialFilterExpression(Filters.eq("open", true))
                     .name("one_open_dispute"),
             )
-            val highest = disputes.find().sort(Sorts.descending("id")).limit(1).firstOrNull()
+            val newest = disputes.find().sort(Sorts.descending("id")).limit(1)
+            val highest = newest.firstOrNull()
             return MongoDisputeRepository(client, disputes, AtomicLong((highest?.get("id") as Number?)?.toLong() ?: 0L))
         }
     }

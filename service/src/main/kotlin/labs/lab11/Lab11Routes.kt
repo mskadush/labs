@@ -57,9 +57,7 @@ private fun DisputeRow.line() = "$id,$consumerId,$status,$createdAt"
 private suspend fun RoutingContext.respondWrite(result: WriteResult, ok: HttpStatusCode) {
     when (result) {
         WriteResult.DONE -> call.respond(ok, "done")
-
         WriteResult.DUPLICATE_OPEN -> call.respond(HttpStatusCode.Conflict, "one_open_dispute: duplicate")
-
         WriteResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, "no such dispute")
     }
 }
