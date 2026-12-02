@@ -105,7 +105,7 @@ Start Pumba after the k6 containers exist (it matches running containers). `ops/
 
 1. No CDN: `$DC --profile lab13 run -d --rm -e TARGET=http://toxiproxy:20001 k6-cpt`, likewise `:20002` for `k6-lag`, `:20003` for `k6-sao`. p95 sorts by distance.
 2. Cold to warm: run the default `up -d k6-*`; watch the hit-ratio panel climb and p95 fall.
-3. Thundering herd: `CACHE_LOCK=off $DC --profile lab13 up -d --force-recreate edge-cpt edge-lag edge-sao`, upload a new post, `for e in edge-cpt edge-lag edge-sao; do curl -s -o /dev/null http://$(…)/media/<id>/w640.webp & done` (or fire the three k6 clients at it); read `minio_s3_requests_total` (origin panel). Repeat with `CACHE_LOCK=on`: one origin request per edge. Edges have no published port; use `$DC exec edge-cpt wget -qO- http://localhost/media/<id>/w640.webp` or a k6 run.
+3. Thundering herd: `CACHE_LOCK=off $DC --profile lab13 up -d --force-recreate edge-cpt edge-lag edge-sao`, upload a new post, `for e in edge-cpt edge-lag edge-sao; do $DC exec -T $e wget -qO /dev/null http://localhost/media/<id>/w640.webp & done; wait`; read `minio_s3_requests_total` (origin panel). Repeat with `CACHE_LOCK=on`: one origin request per edge.
 4. Origin outage: `$DC stop minio`; cached objects keep serving STALE/HIT, uncached ones fail. `$DC start minio`.
 5. Edge failover: `$DC stop edge-sao`, HAProxy marks it down in about 2 s; p95 for `sao` jumps about 150 ms and the "which edge served Sao Paulo" panel shifts to `cpt`. `$DC start edge-sao`: traffic returns, cache is cold.
 6. Jitter and loss: `ops/lab13/pumba.sh jitter` then `ops/lab13/pumba.sh loss`; p99 moves far more than p95. Play the Lab 10 HLS demo through an edge (`ops/lab10/hls-demo.html`, point it at an edge URL).
