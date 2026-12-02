@@ -43,7 +43,8 @@ pg $SQL_DB < "$ROOT/service/src/main/resources/db/migration/V1000__media.sql"
 
 echo "== SKIP LOCKED: two claims in flight take different jobs"
 pg $SQL_DB <<'SQL'
-INSERT INTO posts SELECT gen_random_uuid(), 1, 'VIDEO', 'UPLOADED', now() FROM generate_series(1, 4);
+INSERT INTO posts (id, owner_id, kind, status, created_at)
+SELECT gen_random_uuid(), 1, 'VIDEO', 'UPLOADED', now() FROM generate_series(1, 4);
 INSERT INTO media_jobs (post_id, queue) SELECT id, 'videos' FROM posts;
 SQL
 CLAIM="UPDATE media_jobs SET status='RUNNING', locked_at=now(), attempts=attempts+1
