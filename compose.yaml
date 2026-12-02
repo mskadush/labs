@@ -74,6 +74,10 @@ services:
     volumes: ["./ops/edge:/etc/nginx/templates:ro"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on: [toxiproxy]
+    healthcheck:   # 127.0.0.1, not localhost: busybox wget tries ::1 first
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 1s
+      retries: 20
   edge-lag: { <<: *edge, environment: { EDGE: lag, ORIGIN_PORT: "20002", CACHE_LOCK: "${CACHE_LOCK:-on}" } }
   edge-sao: { <<: *edge, environment: { EDGE: sao, ORIGIN_PORT: "20003", CACHE_LOCK: "${CACHE_LOCK:-on}" } }
   lb-sao:
@@ -81,6 +85,9 @@ services:
     pull_policy: never
     profiles: [lab13]
     volumes: ["./ops/lb-sao/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    depends_on:
+      edge-sao: { condition: service_healthy }
+      edge-cpt: { condition: service_healthy }
   k6-cpt: &client
     image: grafana/k6:0.55.0
     pull_policy: never
