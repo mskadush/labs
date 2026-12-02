@@ -53,7 +53,7 @@ services:
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.9.0
     pull_policy: never
-    profiles: [lab8]
+    profiles: [lab8, lab13]
     ports: ["8474:8474"]
   pg-standby:
     image: postgres:17
