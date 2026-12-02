@@ -7,9 +7,9 @@ DATA=/workspace/skadush/lab-data/lab11/crdb
 cleanup() {
   kill "${svc:-0}" 2>/dev/null || true
   dc --profile lab11-crdb --profile tools down -v || true
-  wipe_dir "$DATA" COCKROACHDB_VERSION
+  wipe_dir "$DATA" STORAGE_MIN_VERSION
 }
-wipe_dir "$DATA" COCKROACHDB_VERSION
+wipe_dir "$DATA" STORAGE_MIN_VERSION
 trap cleanup EXIT
 dc --profile lab11-crdb up -d postgres crdb-bench prometheus
 wait_lab0_postgres

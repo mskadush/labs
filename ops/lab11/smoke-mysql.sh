@@ -13,7 +13,7 @@ wipe_dir "$DATA" ibdata1
 trap cleanup EXIT
 dc --profile lab11-mysql up -d postgres mysql-bench mysql-bench-exporter prometheus
 wait_lab0_postgres
-until dc exec -T mysql-bench mysql -uapp -papp bench -e 'select 1'; do sleep 2; done
+until dc exec -T mysql-bench mysql -h127.0.0.1 -uapp -papp bench -e 'select 1' 2>/dev/null; do sleep 2; done
 export DB_PASSWORD=app LAB11_PASSWORD=app LAB11_ENGINE=mysql
 service/build/install/service/bin/service > /tmp/lab11-service-mysql.log 2>&1 &
 svc=$!

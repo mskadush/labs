@@ -2,8 +2,15 @@
 # Smoke on the lab11-pg profile: 200k rows, service on pg, a 20 s k6 run, one Prometheus query, then down.
 # Run from the worktree root after `./gradlew :service:installDist`.
 set -euo pipefail
-dc() { sudo docker --config /home/debian/.docker compose "$@"; }
-trap 'kill "${svc:-0}" 2>/dev/null || true; dc --profile lab11-pg --profile tools down' EXIT
+source "$(dirname "$0")/smoke-lib.sh"
+DATA=/workspace/skadush/lab-data/lab11/pg
+cleanup() {
+  kill "${svc:-0}" 2>/dev/null || true
+  dc --profile lab11-pg --profile tools down -v || true
+  wipe_dir "$DATA" PG_VERSION
+}
+wipe_dir "$DATA" PG_VERSION
+trap cleanup EXIT
 dc --profile lab11-pg up -d postgres pg-bench pg-bench-exporter prometheus
 until dc exec -T pg-bench pg_isready -U app -d bench; do sleep 2; done
 dc exec -T pg-bench psql -U app bench -v rows=200000 < load/lab11-seed.sql
