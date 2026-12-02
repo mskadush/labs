@@ -20,6 +20,8 @@ import java.util.UUID
 
 private val json = Json { ignoreUnknownKeys = true }
 
+private const val UPLOADS = "uploads/"
+
 /**
  * Body of `POST /posts`.
  *
@@ -64,13 +66,6 @@ data class S3Event(@SerialName("Records") val records: List<S3Record> = emptyLis
         val key = URLDecoder.decode(record.s3.obj.key, StandardCharsets.UTF_8)
         if (key.startsWith(UPLOADS)) runCatching { UUID.fromString(key.removePrefix(UPLOADS)) }.getOrNull() else null
     }
-
-    /**
-     * The key prefix of originals.
-     */
-    private companion object {
-        const val UPLOADS = "uploads/"
-    }
 }
 
 /**
@@ -107,11 +102,7 @@ fun Route.mediaRoutes(service: MediaService, presignSeconds: Long) {
         val reply = CreatePostResponse(created.postId.toString(), created.uploadUrl.toString(), presignSeconds)
         call.respondText(json.encodeToString(reply), ContentType.Application.Json)
     }
-    post("/hooks/s3") {
-        val event = parse<S3Event>() ?: return@post
-        event.uploadedPostIds().forEach { service.onUploaded(it) }
-        call.respondText("ok")
-    }
+    s3HookRoute { service.onUploaded(it) }
     get("/posts/{id}") {
         val id = call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         val view = id?.let { service.view(it) }
@@ -122,6 +113,17 @@ fun Route.mediaRoutes(service: MediaService, presignSeconds: Long) {
             val reply = PostResponse(view.id.toString(), view.kind, view.status, urls)
             call.respondText(json.encodeToString(reply), ContentType.Application.Json)
         }
+    }
+}
+
+/**
+ * `POST /hooks/s3`: calls [onUploaded] for each original named in a bucket notification.
+ */
+fun Route.s3HookRoute(onUploaded: suspend (UUID) -> Unit) {
+    post("/hooks/s3") {
+        val event = parse<S3Event>() ?: return@post
+        event.uploadedPostIds().forEach { onUploaded(it) }
+        call.respondText("ok")
     }
 }
 

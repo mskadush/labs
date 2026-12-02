@@ -15,7 +15,10 @@ pg() { local db=$1; shift; (cd "$ROOT" && $DC exec -T postgres psql -v ON_ERROR_
 expect() { [ "$2" = "$3" ] || { echo "FAIL $1: got '$2', want '$3'"; exit 1; }; echo "ok   $1"; }
 cleanup() {
   local rc=$?
-  [ "$rc" -ne 0 ] && [ -f "$TMP/service.log" ] && { echo "== service.log (tail)"; tail -60 "$TMP/service.log"; }
+  if [ "$rc" -ne 0 ] && [ -f "$TMP/service.log" ]; then
+    echo "== service.log causes"; grep -E "Exception|Error" "$TMP/service.log" | head -10 || true
+    echo "== service.log (tail)"; tail -60 "$TMP/service.log"
+  fi
   [ -n "$APP_PID" ] && kill "$APP_PID" 2>/dev/null || true
   pg postgres -c "DROP DATABASE IF EXISTS $SQL_DB" -c "DROP DATABASE IF EXISTS $APP_DB" >/dev/null 2>&1 || true
   rm -rf "$TMP"
