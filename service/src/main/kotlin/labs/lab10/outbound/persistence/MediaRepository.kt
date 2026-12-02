@@ -22,22 +22,16 @@ import java.util.UUID
  * @property clock the clock behind `created_at` and the cleanup cutoff.
  * @property jobs attempt and timeout limits.
  */
-class MediaRepository(
-    private val database: Database,
-    private val clock: Clock,
-    private val jobs: JobConfig,
-) {
+class MediaRepository(private val database: Database, private val clock: Clock, private val jobs: JobConfig) {
     /**
      * Inserts a PENDING post.
      */
     suspend fun createPost(id: UUID, ownerId: Long, kind: MediaKind) = database.query { connection ->
-        connection.prepareStatement(
-            "INSERT INTO posts (id, owner_id, kind, status, created_at) VALUES (?, ?, ?, 'PENDING', ?)",
-        ).use { statement ->
+        connection.prepareStatement(INSERT_POST).use { statement ->
             statement.setObject(1, id)
             statement.setLong(2, ownerId)
-            statement.setString(3, kind.name)
-            statement.setTimestamp(4, Timestamp.from(clock.instant()))
+            statement.setString(KIND_PARAM, kind.name)
+            statement.setTimestamp(CREATED_PARAM, Timestamp.from(clock.instant()))
             statement.executeUpdate()
         }
     }
@@ -137,10 +131,9 @@ class MediaRepository(
      */
     suspend fun queueDepth(): Map<String, Long> = database.query { connection ->
         connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT queue, count(*) FROM media_jobs WHERE status = 'QUEUED' GROUP BY queue")
-                .use { rows ->
-                    buildMap { while (rows.next()) put(rows.getString(1), rows.getLong(2)) }
-                }
+            statement.executeQuery(QUEUE_DEPTH).use { rows ->
+                buildMap { while (rows.next()) put(rows.getString(1), rows.getLong(2)) }
+            }
         }
     }
 
@@ -149,13 +142,12 @@ class MediaRepository(
      */
     suspend fun purgePending(): List<UUID> = database.query { connection ->
         val cutoff = clock.instant().minus(Duration.ofHours(jobs.pendingTtlHours))
-        connection.prepareStatement("DELETE FROM posts WHERE status = 'PENDING' AND created_at < ? RETURNING id")
-            .use { statement ->
-                statement.setTimestamp(1, Timestamp.from(cutoff))
-                statement.executeQuery().use { rows ->
-                    buildList { while (rows.next()) add(rows.getObject(1, UUID::class.java)) }
-                }
+        connection.prepareStatement(PURGE_PENDING).use { statement ->
+            statement.setTimestamp(1, Timestamp.from(cutoff))
+            statement.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(rows.getObject(1, UUID::class.java)) }
             }
+        }
     }
 
     /**
@@ -163,6 +155,13 @@ class MediaRepository(
      */
     private companion object {
         const val FAILED = "FAILED"
+        const val KIND_PARAM = 3
+        const val CREATED_PARAM = 4
+
+        const val INSERT_POST =
+            "INSERT INTO posts (id, owner_id, kind, status, created_at) VALUES (?, ?, ?, 'PENDING', ?)"
+        const val QUEUE_DEPTH = "SELECT queue, count(*) FROM media_jobs WHERE status = 'QUEUED' GROUP BY queue"
+        const val PURGE_PENDING = "DELETE FROM posts WHERE status = 'PENDING' AND created_at < ? RETURNING id"
 
         val MARK_UPLOADED = """
             WITH up AS (

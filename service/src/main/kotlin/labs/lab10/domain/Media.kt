@@ -10,7 +10,14 @@ import java.util.UUID
  */
 @Serializable
 enum class MediaKind(val queue: String) {
+    /**
+     * A still image, rendered to WebP widths.
+     */
     IMAGE("images"),
+
+    /**
+     * A video, rendered to an HLS ladder.
+     */
     VIDEO("videos"),
 }
 
@@ -45,10 +52,16 @@ data class Reaped(val requeued: Int, val failed: Int)
  * Where a job went after a failed attempt.
  */
 enum class Retry {
-    /** The job is back on the queue. */
+    /**
+     * The job is back on the queue.
+     */
     RETRIED,
 
-    /** The job ran out of attempts. */
+    /**
+
+     * The job ran out of attempts.
+
+     */
     FAILED,
 }
 
@@ -75,12 +88,22 @@ sealed interface Processed {
  * What a storage event did to its post.
  */
 enum class Uploaded {
-    /** The post moved to UPLOADED and a job was queued. */
+    /**
+     * The post moved to UPLOADED and a job was queued.
+     */
     QUEUED,
 
-    /** The post is already past PENDING; a duplicate event. */
+    /**
+
+     * The post is already past PENDING; a duplicate event.
+
+     */
     DUPLICATE,
 
-    /** The post is gone; the object was deleted. */
+    /**
+
+     * The post is gone; the object was deleted.
+
+     */
     ORPHAN,
 }

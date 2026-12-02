@@ -4,6 +4,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.routing.routing
 import io.micrometer.core.instrument.MeterRegistry
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,14 +28,14 @@ import java.time.Duration
  *
  * The loops run in their own supervised scope, which stops with the application.
  */
-fun Application.lab10(database: Database, registry: MeterRegistry) {
+fun Application.lab10(database: Database, registry: MeterRegistry, io: CoroutineDispatcher = Dispatchers.IO) {
     val config = MediaConfig.from(environment.config)
     val repository = MediaRepository(database, Clock.systemUTC(), config.jobs)
-    val store = MediaStore(config.s3)
+    val store = MediaStore(config.s3, io)
     val metrics = MediaMetrics(registry)
     val service = MediaService(repository, store)
     val processor = MediaProcessor(store, Ffmpeg(config.worker.ffmpeg), metrics, Path.of(config.worker.workDir))
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val scope = CoroutineScope(SupervisorJob() + io)
     MediaWorkers(repository, processor, metrics, config.worker, config.jobs, service::dropOriginal).start(scope)
     monitor.subscribe(ApplicationStopped) {
         scope.cancel()

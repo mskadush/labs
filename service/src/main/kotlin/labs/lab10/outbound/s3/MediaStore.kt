@@ -36,13 +36,15 @@ class MediaStore(private val config: S3Config, private val io: CoroutineDispatch
     private val credentials = StaticCredentialsProvider.create(
         AwsBasicCredentials.create(config.accessKey, config.secretKey),
     )
-    private val presigner = S3Presigner.builder()
+    private val presigner = S3Presigner
+        .builder()
         .endpointOverride(URI.create(config.endpoint))
         .region(Region.US_EAST_1)
         .credentialsProvider(credentials)
         .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
         .build()
-    private val client = S3Client.builder()
+    private val client = S3Client
+        .builder()
         .endpointOverride(URI.create(config.endpoint))
         .region(Region.US_EAST_1)
         .credentialsProvider(credentials)
@@ -53,8 +55,13 @@ class MediaStore(private val config: S3Config, private val io: CoroutineDispatch
      * Signs a PUT of [key] for the configured lifetime.
      */
     fun presignPut(key: String): URL {
-        val put = PutObjectRequest.builder().bucket(config.bucket).key(key).build()
-        val request = PutObjectPresignRequest.builder()
+        val put = PutObjectRequest
+            .builder()
+            .bucket(config.bucket)
+            .key(key)
+            .build()
+        val request = PutObjectPresignRequest
+            .builder()
             .signatureDuration(Duration.ofMinutes(config.presignMinutes))
             .putObjectRequest(put)
             .build()
@@ -70,16 +77,25 @@ class MediaStore(private val config: S3Config, private val io: CoroutineDispatch
     /**
      * Downloads [key] to [target], which must not exist yet.
      */
-    suspend fun download(key: String, target: Path) = withContext(io) {
-        val request = GetObjectRequest.builder().bucket(config.bucket).key(key).build()
-        client.getObject(request, ResponseTransformer.toFile(target))
+    suspend fun download(key: String, target: Path) {
+        val request = GetObjectRequest
+            .builder()
+            .bucket(config.bucket)
+            .key(key)
+            .build()
+        withContext(io) { client.getObject(request, ResponseTransformer.toFile(target)) }
     }
 
     /**
      * Uploads [file] as [key] and returns its size in bytes.
      */
     suspend fun upload(key: String, file: Path, contentType: String): Long = withContext(io) {
-        val request = PutObjectRequest.builder().bucket(config.bucket).key(key).contentType(contentType).build()
+        val request = PutObjectRequest
+            .builder()
+            .bucket(config.bucket)
+            .key(key)
+            .contentType(contentType)
+            .build()
         client.putObject(request, RequestBody.fromFile(file))
         Files.size(file)
     }
@@ -87,8 +103,13 @@ class MediaStore(private val config: S3Config, private val io: CoroutineDispatch
     /**
      * Deletes [key]; a missing object is not an error.
      */
-    suspend fun delete(key: String) = withContext(io) {
-        client.deleteObject(DeleteObjectRequest.builder().bucket(config.bucket).key(key).build())
+    suspend fun delete(key: String) {
+        val request = DeleteObjectRequest
+            .builder()
+            .bucket(config.bucket)
+            .key(key)
+            .build()
+        withContext(io) { client.deleteObject(request) }
     }
 
     override fun close() {

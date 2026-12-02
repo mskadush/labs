@@ -18,7 +18,8 @@ import kotlin.time.toJavaDuration
 class MediaMetrics(private val registry: MeterRegistry) {
     private val depth = MediaKind.entries.associate { kind ->
         val count = AtomicLong()
-        Gauge.builder("media.jobs.queued", count) { it.get().toDouble() }
+        Gauge
+            .builder("media.jobs.queued", count) { it.get().toDouble() }
             .tag("queue", kind.queue)
             .register(registry)
         kind.queue to count
@@ -40,7 +41,8 @@ class MediaMetrics(private val registry: MeterRegistry) {
      * Records elapsed seconds from queueing to READY as `media_time_to_ready_seconds{kind}`.
      */
     fun ready(kind: MediaKind, elapsed: Double) {
-        Timer.builder("media.time.to.ready")
+        Timer
+            .builder("media.time.to.ready")
             .tag("kind", kind.name.lowercase())
             .publishPercentileHistogram()
             .minimumExpectedValue(Duration.ofMillis(MIN_MILLIS))

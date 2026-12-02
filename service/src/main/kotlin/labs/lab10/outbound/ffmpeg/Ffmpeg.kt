@@ -13,7 +13,9 @@ import java.nio.file.Path
  * @property bandwidth peak bits per second for the master playlist.
  */
 data class Rung(val height: Int, val width: Int, val bandwidth: Int) {
-    /** The rung's name, which prefixes its files. */
+    /**
+     * The rung's name, which prefixes its files.
+     */
     val name: String get() = "${height}p"
 }
 
@@ -21,7 +23,9 @@ data class Rung(val height: Int, val width: Int, val bandwidth: Int) {
  * How an ffmpeg run ended.
  */
 sealed interface FfmpegResult {
-    /** Exit code 0. */
+    /**
+     * Exit code 0.
+     */
     data object Ok : FfmpegResult
 
     /**
@@ -87,10 +91,18 @@ class Ffmpeg(private val binary: String, private val io: CoroutineDispatcher = D
     companion object {
         private const val TAIL = 500
 
-        /** Image widths in pixels. */
+        /**
+
+         * Image widths in pixels.
+
+         */
         val IMAGE_WIDTHS = listOf(320, 640, 1080)
 
-        /** Video rungs, lowest first. */
+        /**
+
+         * Video rungs, lowest first.
+
+         */
         val LADDER = listOf(Rung(240, 426, 400_000), Rung(480, 854, 1_200_000), Rung(720, 1280, 2_800_000))
     }
 }
