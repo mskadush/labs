@@ -40,10 +40,10 @@ private const val SELECT_AUTHOR = "SELECT posted_at, post_id FROM feed.author_po
  *
  * The session opens on first use, so the service starts without Scylla running.
  *
- * @property config supplies the contact point and datacenter.
+ * @property cfg supplies the contact point and datacenter.
  * @property io the dispatcher the blocking connect runs on.
  */
-class ScyllaFeed(private val config: Lab12Config, private val io: CoroutineDispatcher = Dispatchers.IO) : AutoCloseable {
+class ScyllaFeed(private val cfg: Lab12Config, private val io: CoroutineDispatcher = Dispatchers.IO) : AutoCloseable {
     private val mutex = Mutex()
     private var open: CqlSession? = null
 
@@ -97,10 +97,10 @@ class ScyllaFeed(private val config: Lab12Config, private val io: CoroutineDispa
     private suspend fun session(): CqlSession = mutex.withLock { open ?: connect().also { open = it } }
 
     private suspend fun connect(): CqlSession = withContext(io) {
-        val (host, port) = config.scyllaContact.split(":")
+        val (host, port) = cfg.scyllaContact.split(":")
         val builder = CqlSession.builder()
         builder.addContactPoint(InetSocketAddress(host, port.toInt()))
-        builder.withLocalDatacenter(config.scyllaDatacenter)
+        builder.withLocalDatacenter(cfg.scyllaDatacenter)
         val session = builder.build()
         SCHEMA.forEach { session.execute(it) }
         session
