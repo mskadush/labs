@@ -47,6 +47,7 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: minio123
+      MINIO_PROMETHEUS_AUTH_TYPE: public   # Lab 13: scrape /minio/v2/metrics/cluster without a token
       MINIO_NOTIFY_WEBHOOK_ENABLE_primary: "on"
       MINIO_NOTIFY_WEBHOOK_ENDPOINT_primary: http://host.docker.internal:8080/hooks/s3
     extra_hosts: ["host.docker.internal:host-gateway"]
@@ -59,3 +60,33 @@ services:
     network_mode: host   # localhost must match the host a presigned URL was signed for
     volumes: ["./load:/scripts:ro"]
     environment: { K6_PROMETHEUS_RW_SERVER_URL: "http://localhost:19090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" }
+  # Lab 13: fake-region CDN. toxiproxy is the Lab 8 service block, copied unchanged (merge point with experiment/lab-8).
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    pull_policy: never
+    profiles: [lab8, lab13]
+    ports: ["8474:8474"]
+  edge-cpt: &edge
+    image: nginx:1.27.4-alpine   # mirror tag; the book pins nginx:1.27
+    pull_policy: never
+    profiles: [lab13]
+    environment: { EDGE: cpt, ORIGIN_PORT: "20001", CACHE_LOCK: "${CACHE_LOCK:-on}" }
+    volumes: ["./ops/edge:/etc/nginx/templates:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [toxiproxy]
+  edge-lag: { <<: *edge, environment: { EDGE: lag, ORIGIN_PORT: "20002", CACHE_LOCK: "${CACHE_LOCK:-on}" } }
+  edge-sao: { <<: *edge, environment: { EDGE: sao, ORIGIN_PORT: "20003", CACHE_LOCK: "${CACHE_LOCK:-on}" } }
+  lb-sao:
+    image: haproxy:3.0   # not on this box yet; pull_policy never
+    pull_policy: never
+    profiles: [lab13]
+    volumes: ["./ops/lb-sao/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+  k6-cpt: &client
+    image: grafana/k6:0.55.0
+    pull_policy: never
+    profiles: [lab13]
+    volumes: ["./load:/scripts:ro"]
+    environment: { REGION: cpt, TARGET: "http://edge-cpt", K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" }
+    command: ["run", "-o", "experimental-prometheus-rw", "/scripts/lab13.js"]
+  k6-lag: { <<: *client, environment: { REGION: lag, TARGET: "http://edge-lag", K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" } }
+  k6-sao: { <<: *client, environment: { REGION: sao, TARGET: "http://lb-sao", K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" } }

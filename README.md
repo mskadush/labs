@@ -83,3 +83,33 @@ Experiment 4: `-e KIND=video -e RATE=200` on `k6-host`, with `media.worker.video
 Smoke without MinIO: `./gradlew :service:installDist`, then `ops/lab10/smoke.sh`. It checks the ffmpeg renditions on a local sample, the `SKIP LOCKED` claim, the reaper SQL and the service's post, webhook and retry-to-FAILED path, in scratch databases. Blocked until the image exists: the presigned upload itself, the real MinIO webhook and the worker's S3 round trip.
 
 Test: `./gradlew :service:test`. Lint: `./gradlew :service:detekt :service:detektMain`.
+
+## Lab 13: a self-hosted CDN with fake regions
+
+Origin is Lab 10's MinIO (bucket `media`, treated as Cape Town). Three nginx edges (`edge-cpt`, `edge-lag`, `edge-sao`) reach it through Toxiproxy ports 20001/20002/20003 with 2/80/150 ms latency. `lb-sao` (HAProxy) sends Sao Paulo clients to `edge-sao` and falls back to `edge-cpt` through proxy `sao-to-cpt` (:21080, 150 ms). Three k6 containers (`k6-cpt`, `k6-lag`, `k6-sao`) are the regional clients; Pumba adds the 15 ms +- 5 ms last mile.
+
+Host differences: image `nginx:1.27.4-alpine` (the mirror tag; book says `nginx:1.27`). All images use `pull_policy: never`; `haproxy:3.0`, `gaiaadm/pumba:0.10.1` and `gaiadocker/iproute2` must be on the box first. The toxiproxy block is the Lab 8 one, unchanged. MinIO got `MINIO_PROMETHEUS_AUTH_TYPE: public`, and `ops/prometheus.yml` has a `minio` job on `/minio/v2/metrics/cluster`. HAProxy uses Docker's resolver (`resolvers docker`, `init-addr libc,none`) so it starts and recovers while an edge is down. The edge template has an extra `${CACHE_LOCK}` variable (default `on`) for experiment 3. Dashboard: `ops/grafana/dashboards/lab13.json` (Grafana http://localhost:13000). No Kotlin in this lab.
+
+```
+DC="sudo docker --config /home/debian/.docker compose"
+mkdir -p /workspace/skadush/lab-data/lab10/minio
+$DC --profile lab13 up -d minio toxiproxy            # Lab 10 data must exist; run Lab 10 first for READY posts
+ops/lab10/export-post-ids.sh                         # writes load/post-ids.json
+ops/lab13/wire-toxiproxy.sh                          # the four links
+$DC --profile lab13 up -d edge-cpt edge-lag edge-sao lb-sao
+$DC --profile lab13 up -d k6-cpt k6-lag k6-sao       # 10 min at 50 req/s each
+ops/lab13/pumba.sh delay                             # last mile 15 +- 5 ms on every scaling-labs-k6-* container
+```
+
+Start Pumba after the k6 containers exist (it matches running containers). `ops/lab13/pumba.sh stop` removes it.
+
+1. No CDN: `$DC --profile lab13 run -d --rm -e TARGET=http://toxiproxy:20001 k6-cpt`, likewise `:20002` for `k6-lag`, `:20003` for `k6-sao`. p95 sorts by distance.
+2. Cold to warm: run the default `up -d k6-*`; watch the hit-ratio panel climb and p95 fall.
+3. Thundering herd: `CACHE_LOCK=off $DC --profile lab13 up -d --force-recreate edge-cpt edge-lag edge-sao`, upload a new post, `for e in edge-cpt edge-lag edge-sao; do curl -s -o /dev/null http://$(…)/media/<id>/w640.webp & done` (or fire the three k6 clients at it); read `minio_s3_requests_total` (origin panel). Repeat with `CACHE_LOCK=on`: one origin request per edge. Edges have no published port; use `$DC exec edge-cpt wget -qO- http://localhost/media/<id>/w640.webp` or a k6 run.
+4. Origin outage: `$DC stop minio`; cached objects keep serving STALE/HIT, uncached ones fail. `$DC start minio`.
+5. Edge failover: `$DC stop edge-sao`, HAProxy marks it down in about 2 s; p95 for `sao` jumps about 150 ms and the "which edge served Sao Paulo" panel shifts to `cpt`. `$DC start edge-sao`: traffic returns, cache is cold.
+6. Jitter and loss: `ops/lab13/pumba.sh jitter` then `ops/lab13/pumba.sh loss`; p99 moves far more than p95. Play the Lab 10 HLS demo through an edge (`ops/lab10/hls-demo.html`, point it at an edge URL).
+7. Cache-key leak: in the edge template add to `location /api/` `proxy_cache media; proxy_ignore_headers Cache-Control; proxy_cache_valid 200 1m;`, recreate the edges, fetch `/api/me` with two different tokens through one edge; the second gets the first's body. Remove the lines again.
+8. Updating content: overwrite one post's `w640.webp` in MinIO at the same key: edges serve the old image. Write it under a new versioned name instead: instant.
+
+Open: the proxy port range 20001-20003 and 21080 live inside the toxiproxy container only; the host gets just :8474.

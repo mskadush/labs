@@ -5,3 +5,6 @@ scrape_configs:
     static_configs: [{ targets: ["host.docker.internal:8080"] }]
   - job_name: postgres
     static_configs: [{ targets: ["postgres-exporter:9187"] }]
+  - job_name: minio
+    metrics_path: /minio/v2/metrics/cluster
+    static_configs: [{ targets: ["minio:9000"] }]
