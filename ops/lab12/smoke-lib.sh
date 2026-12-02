@@ -61,9 +61,9 @@ dump_c() {
   echo "=== connector"; curl -s localhost:18083/connectors/pg-disputes/status || true; echo
   echo "=== topics"; dc exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --list || true
   echo "=== topic offsets"; dc exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:19092 --topic lab.public.disputes || true
-  echo "=== clickhouse tables"; curl -s localhost:18123/ --data-binary 'SHOW TABLES' || true
+  echo "=== clickhouse tables"; curl -s -u lab:lab localhost:18123/ --data-binary 'SHOW TABLES' || true
   echo "=== clickhouse kafka consumers"
-  curl -s localhost:18123/ --data-binary 'SELECT table, assignments.topic, assignments.current_offset, last_exception FROM system.kafka_consumers FORMAT Vertical' || true
+  curl -s -u lab:lab localhost:18123/ --data-binary 'SELECT table, assignments.topic, assignments.current_offset, last_exception FROM system.kafka_consumers FORMAT Vertical' || true
   echo "=== logs"; dc logs --tail 50 connect clickhouse || true
   echo "=== service log"; tail -30 "$SVC_LOG" || true
 }

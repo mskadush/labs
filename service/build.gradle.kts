@@ -23,6 +23,7 @@ dependencies {
 	implementation("io.ktor:ktor-server-netty:$ktorVersion")
 	implementation("io.ktor:ktor-server-core:$ktorVersion")
 	implementation("io.ktor:ktor-server-metrics-micrometer:$ktorVersion")
+	implementation("io.ktor:ktor-server-status-pages:$ktorVersion")
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
 	// Lab 5: Elasticsearch over REST (Ktor client) and the plain Kafka consumer that stands in for the ES sink.

@@ -101,6 +101,7 @@ services:
     pull_policy: never
     profiles: [lab12c]
     depends_on: [kafka]
+    environment: { CLICKHOUSE_USER: lab, CLICKHOUSE_PASSWORD: lab }
     ports: ["18123:8123"]            # HTTP interface; 18123 keeps clear of other tenants
     ulimits: { nofile: { soft: 262144, hard: 262144 } }
     volumes: ["./ops/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]

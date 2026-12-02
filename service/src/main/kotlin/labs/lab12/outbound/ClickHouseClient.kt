@@ -1,6 +1,7 @@
 package labs.lab12.outbound
 
 import io.ktor.client.HttpClient
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -39,14 +40,23 @@ fun List<JsonObject>.scalarLong(): Long {
  *
  * @property http the Ktor client.
  * @property baseUrl ClickHouse HTTP base URL.
+ * @property user ClickHouse user, sent as a header.
+ * @property password ClickHouse password, sent as a header.
  */
-class ClickHouseClient(private val http: HttpClient, private val baseUrl: String) {
+class ClickHouseClient(
+    private val http: HttpClient,
+    private val baseUrl: String,
+    private val user: String,
+    private val password: String,
+) {
 
     /**
      * Runs [sql] and returns its rows; throws [ClickHouseRejectedException] on a non-2xx reply.
      */
     suspend fun rows(sql: String): List<JsonObject> {
         val response = http.post("$baseUrl/") {
+            header("X-ClickHouse-User", user)
+            header("X-ClickHouse-Key", password)
             parameter("default_format", "JSON")
             setBody(sql)
         }

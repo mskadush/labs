@@ -50,13 +50,13 @@ val Lab12UnitTest by testSuite {
             seen += String(request.body.toByteArray())
             respond("""{"data":[{"n":"7"}]}""", HttpStatusCode.OK)
         }
-        runBlocking { ClickHouseClient(HttpClient(engine), "http://ch").scalar("SELECT 7") } shouldBe 7L
+        runBlocking { ClickHouseClient(HttpClient(engine), "http://ch", "u", "p").scalar("SELECT 7") } shouldBe 7L
         seen.single() shouldBe "SELECT 7"
     }
 
     test("a ClickHouse error reply is rejected") {
         val engine = MockEngine { respond("Code: 60", HttpStatusCode.NotFound) }
-        val rejected = runCatching { runBlocking { ClickHouseClient(HttpClient(engine), "http://ch").scalar("x") } }
+        val rejected = runCatching { runBlocking { ClickHouseClient(HttpClient(engine), "http://ch", "u", "p").scalar("x") } }
         (rejected.exceptionOrNull() is ClickHouseRejectedException) shouldBe true
     }
 

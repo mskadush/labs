@@ -91,6 +91,8 @@ Each sub-lab has its own compose profile (`lab12c`, `lab12d`, `lab12e`, `lab12f`
 
 - **Images:** `clickhouse/clickhouse-server:24.8`, `neo4j:5.24`, `scylladb/scylla:6.2` and `pgvector/pgvector:pg17` are not on the box yet; compose pins them with `pull_policy: never`.
 - **Ports:** ClickHouse HTTP on 18123, pgvector on 15435 (5433 and 5434 are taken). Neo4j 7474/7687 and Scylla 9042 as in the book.
+- **ClickHouse login:** the image disables the `default` user unless one is set, so compose sets `CLICKHOUSE_USER=lab` and `CLICKHOUSE_PASSWORD=lab` (also in `application.conf`; a local throwaway). A ClickHouse error answers 502.
+- **12e timing:** the first post after a cold start takes seconds (session open, schema creation). Post once as a warm-up before timing fan-out.
 - **12c** needs Lab 5's pipeline: profile `lab12c` adds `lab12c` to kafka, kafka-exporter and connect. ClickHouse reads the Debezium topic `lab.public.disputes`, whose values are unwrapped rows, so the Kafka table skips unknown fields.
 - **12e** is the book's `scylla` block under profile `lab12e` (the book's single `lab12` profile is split). The driver is DataStax 4.17.0 from Maven Central, used through `executeAsync(...).await()`. Schema is created on first use, plus `feed.author_posts` for the hybrid.
 - **12f** runs a second Postgres (`pgvector`, database `vectors`) because `postgres:17` has no extension. Its DDL is the container init script, not Flyway.
