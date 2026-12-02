@@ -5,3 +5,14 @@ scrape_configs:
     static_configs: [{ targets: ["host.docker.internal:8080"] }]
   - job_name: postgres
     static_configs: [{ targets: ["postgres-exporter:9187"] }]
+  - job_name: cadvisor
+    static_configs: [{ targets: ["cadvisor:8080"] }]
+  - job_name: postgres-bench
+    static_configs: [{ targets: ["pg-bench-exporter:9187"] }]
+  - job_name: mysql-bench
+    static_configs: [{ targets: ["mysql-bench-exporter:9104"] }]
+  - job_name: mongo-bench
+    static_configs: [{ targets: ["mongo-bench-exporter:9216"] }]
+  - job_name: crdb-bench
+    metrics_path: /_status/vars
+    static_configs: [{ targets: ["crdb-bench:8080"] }]

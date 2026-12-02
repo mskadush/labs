@@ -28,6 +28,9 @@ dependencies {
 	implementation("com.zaxxer:HikariCP:${libs.versions.hikari.get()}")
 	implementation("org.flywaydb:flyway-core:${libs.versions.flyway.get()}")
 	implementation("org.flywaydb:flyway-database-postgresql:${libs.versions.flyway.get()}")
+	// Lab 11: MySQL over JDBC, MongoDB over the Kotlin coroutine driver.
+	runtimeOnly("com.mysql:mysql-connector-j:9.1.0")
+	implementation("org.mongodb:mongodb-driver-kotlin-coroutine:5.2.1")
 	runtimeOnly("org.postgresql:postgresql:${libs.versions.postgres.get()}")
 	runtimeOnly("ch.qos.logback:logback-classic:${libs.versions.logback.get()}")
 

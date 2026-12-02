@@ -1,4 +1,5 @@
 name: scaling-labs
+x-db-limits: &db-limits { cpus: "4", mem_limit: 8g }
 services:
   postgres:
     image: postgres:17
@@ -38,3 +39,68 @@ services:
     volumes: ["./load:/scripts:ro"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     environment: { K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus:9090/api/v1/write", K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg" }
+  # Lab 11: one engine at a time, same limits and cache. Data under /workspace/skadush/lab-data/lab11/<engine>.
+  # Images are not all on this box; pull_policy never keeps compose from reaching for the network.
+  pg-bench:
+    image: postgres:17
+    pull_policy: never
+    profiles: [lab11-pg]
+    <<: *db-limits
+    shm_size: 1g
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: bench }
+    command: ["postgres", "-c", "shared_buffers=2GB", "-c", "max_wal_size=8GB", "-c", "max_connections=200"]
+    ports: ["5440:5432"]
+    volumes: ["/workspace/skadush/lab-data/lab11/pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d bench"]
+      interval: 2s
+      retries: 30
+  pg-bench-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0
+    pull_policy: never
+    profiles: [lab11-pg]
+    environment: { DATA_SOURCE_NAME: "postgresql://app:app@pg-bench:5432/bench?sslmode=disable" }
+    depends_on: { pg-bench: { condition: service_healthy } }
+  mysql-bench:
+    image: mysql:8.4
+    pull_policy: never
+    profiles: [lab11-mysql]
+    <<: *db-limits
+    environment: { MYSQL_ROOT_PASSWORD: app, MYSQL_DATABASE: bench, MYSQL_USER: app, MYSQL_PASSWORD: app }
+    command: ["--innodb-buffer-pool-size=2G", "--max-connections=200", "--local-infile=1"]
+    ports: ["3306:3306"]
+    volumes: ["/workspace/skadush/lab-data/lab11/mysql:/var/lib/mysql"]
+  mysql-bench-exporter:
+    image: prom/mysqld-exporter:v0.16.0
+    pull_policy: never
+    profiles: [lab11-mysql]
+    command: ["--mysqld.address=mysql-bench:3306", "--mysqld.username=root"]
+    environment: { MYSQLD_EXPORTER_PASSWORD: app }
+  mongo-bench:
+    image: mongo:7.0
+    pull_policy: never
+    profiles: [lab11-mongo]
+    <<: *db-limits
+    command: ["--wiredTigerCacheSizeGB", "2"]
+    ports: ["27017:27017"]
+    volumes: ["/workspace/skadush/lab-data/lab11/mongo:/data/db"]
+  mongo-bench-exporter:
+    image: percona/mongodb_exporter:0.42.0
+    pull_policy: never
+    profiles: [lab11-mongo]
+    command: ["--mongodb.uri=mongodb://mongo-bench:27017", "--collect-all", "--compatible-mode"]
+  crdb-bench:
+    image: cockroachdb/cockroach:v24.2.4
+    pull_policy: never
+    profiles: [lab11-crdb]
+    <<: *db-limits
+    command: ["start-single-node", "--insecure", "--cache=2GiB", "--max-sql-memory=2GiB"]
+    ports: ["26257:26257", "8088:8080"]
+    volumes: ["/workspace/skadush/lab-data/lab11/crdb:/cockroach/cockroach-data"]
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    pull_policy: never
+    profiles: [lab11-pg, lab11-mysql, lab11-mongo, lab11-crdb]
+    privileged: true
+    command: ["--docker_only=true"]
+    volumes: ["/:/rootfs:ro", "/var/run:/var/run:ro", "/sys:/sys:ro", "/var/lib/docker/:/var/lib/docker:ro", "/dev/disk/:/dev/disk:ro"]

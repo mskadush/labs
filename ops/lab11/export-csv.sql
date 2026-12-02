@@ -1,0 +1,2 @@
+-- Run in psql against pg-bench: one CSV every engine loads. Timestamps are UTC ISO text.
+\copy (SELECT id, transaction_id, consumer_id, merchant_id, status, notes, version, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at FROM disputes ORDER BY id) TO PROGRAM 'gzip > /tmp/disputes.csv.gz' CSV HEADER
